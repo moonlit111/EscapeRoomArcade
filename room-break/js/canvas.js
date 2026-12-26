@@ -406,8 +406,7 @@ function paint(){
     hasPainted=true;
     if(stagePack?.reveal){
         stagePack.reveal=false;
-        document.getElementById("player-loading").hidden=true;
-        document.documentElement.classList.remove("stage-loading");
+        window.stageProgress.finish();
     }
 }
 

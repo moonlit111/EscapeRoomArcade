@@ -14,6 +14,7 @@ window.DR = (function () {
   // A stage can fill the rotating cache. Its eviction must never cause a
   // chapter card to be requested again on the swipe back to the menu.
   var menuImages = new Map();
+  var stageImages = new Map();
   var tintCache = {};
   var cachedPixels = 0;
   function logicalW(im) { return im && (im.gameW || im.naturalWidth) || 0; }
@@ -34,10 +35,10 @@ window.DR = (function () {
     return im;
   }
 
-  async function preloadMenuImage(path, chinese) {
+  async function preloadImage(cache, path, chinese) {
     const spec = window.DR_HD[path];
     const src = imageSource(path, spec, chinese);
-    if (menuImages.has(src)) return;
+    if (menuImages.has(src) || cache.has(src)) return;
     const im = makeImage(spec);
     await new Promise((resolve, reject) => {
       window.retryTexture(im, reject);
@@ -46,7 +47,60 @@ window.DR = (function () {
     });
     im.onload = im.onerror = null;
     if (im.decode) await im.decode();
-    menuImages.set(src, im);
+    cache.set(src, im);
+  }
+
+  // Some puzzles borrow number strips and buttons from other rooms.
+  const lcd = '3/S7/R1/c3_s7_lcd_', buttons = '3/S7/R1/c3_s7_button';
+  const digits = '1/S10/R1/popup_number_', lock = '3/S4/R1/c3_s4_password_';
+  const notes = '3/S6/R1/notebook_', box = '6/S1/R1/c6_s1_box2_number_';
+  const borrowed = {
+    '1-6': [digits], '1-11': ['4/S6/R1/c4_s6_lock_number_'],
+    '1-12': [digits, lcd], '1-13': [digits, lcd],
+    '1-14': [digits, lcd, '1/S12/R1/c1_s12_password_button.png'],
+    '2-6': [lcd], '2-8': [lcd], '2-9': ['2/S8/R1/c2_s8_number'],
+    '3-1': ['3/S3/R1/popup_usbbox2.png'],
+    '3-2': ['3/S5/R1/c3_s5_heart', '3/S6/R1/frame_led'],
+    '3-6': [lock, lcd], '3-8': ['3/S5/R1/c3_s5_heart', buttons, lcd],
+    '4-2': [lcd, '2/S9/R1/c2_s9_dot.png'], '4-7': [lock],
+    '4-8': [buttons, lcd, '4/S9/R1/c4_s9_frame'], '4-9': [notes, lcd],
+    '5-2': [notes], '5-4': [lock], '5-5': [notes], '5-6': [lock],
+    '6-5': [lcd, box], '6-6': [box], '6-8': ['3/S5/R1/c3_s5_lcd_'],
+    '6-9': [lcd], '6-10': [lcd],
+    '7-2': ['7/S1/R1/c7_s1_password_2_success', '7/S1/R1/c7_s1_touch_2_card']
+  };
+  function stageJobs(key, data) {
+    const paths = new Set([data.bg, 'sand.png']);
+    for (const obj of data.objs) paths.add(obj.img);
+    for (const item of data.items) {
+      paths.add(item.icon);
+      paths.add(item.obsImg);
+      paths.add(item.worldImg);
+      for (const obj of item.obsObjs || []) paths.add(obj.img);
+    }
+    // Chapter 2's menu order differs from the on-disk room numbers.
+    const chapter = 'Game/Chapter' + data.ch + '/';
+    const room = data.bg.match(/^Game\/Chapter\d+\/S\d+\//)?.[0] || chapter + 'S' + data.st + '/';
+    const prefixes = [room, ...(borrowed[key] || []).map(p => 'Game/Chapter' + p)];
+    const hud = /^Inventory\/([^/]+|Inv_Effect\/(item_effect1_\d+|stageclear(_bar)?|start_bar|start_stage)|Inv_hint\/(button_[yn](_2)?|hint_bg(_\d)?|hint_tap_lv1_\d))\.png$/;
+    for (const path of Object.keys(window.DR_HD)) {
+      if (prefixes.some(prefix => path.startsWith(prefix)) || hud.test(path) ||
+          (path.startsWith(chapter) && !path.slice(chapter.length).includes('/'))) paths.add(path);
+    }
+    paths.add('Inventory/Inv_Effect/start_stage_c' + data.ch + '.png');
+    paths.add('Inventory/Inv_Effect/start_stage_s' + data.st + '.png');
+    const chinese = window.DR_UI.getLang().code === 'cn';
+    const jobs = [];
+    const next = new Map();
+    for (const path of paths) {
+      if (!path) continue;
+      const src = imageSource(path, window.DR_HD[path], chinese);
+      if (menuImages.has(src)) continue;
+      if (stageImages.has(src)) next.set(src, stageImages.get(src));
+      else jobs.push(() => preloadImage(next, path, chinese));
+    }
+    stageImages = next;
+    return jobs;
   }
 
   function getImg(relPath) {
@@ -54,7 +108,7 @@ window.DR = (function () {
     var path = relPath.replace(/^assets\//, '');
     var spec = window.DR_HD && window.DR_HD[path];
     var src = imageSource(path, spec, !window.DR_UI || window.DR_UI.getLang().code === 'cn');
-    var prepared = menuImages.get(src);
+    var prepared = menuImages.get(src) || stageImages.get(src);
     if (prepared) return prepared;
     var im = imgCache.get(src);
     if (im) {
@@ -351,7 +405,7 @@ window.DR = (function () {
   // ===== Scene Director + CrossFade Transition =====
   var canvas = null;
   var ctx = null;
-  var activeScene = 'logo'; // 'logo' | 'intro' | 'menu' | 'game' | 'ending' | 'credit' | 'game_ending'
+  var activeScene = 'logo'; // 'logo' | 'intro' | 'menu' | 'loading' | 'game' | 'ending' | 'credit' | 'game_ending'
   var transition = null;    // { snapCanvas, elapsed, dur }
   var curStageKey = null;
   var curStageData = null;
@@ -407,6 +461,7 @@ window.DR = (function () {
     pointerDragged = false;
     if (name !== 'game') {
       unloadStage();
+      stageImages.clear();
     }
     if (window.DR_SCREENS && window.DR_SCREENS.onSceneEnter) {
       window.DR_SCREENS.onSceneEnter(name);
@@ -1089,6 +1144,10 @@ window.DR = (function () {
     if (!lastTime) lastTime = ts;
     var dt = Math.min(0.05, Math.max(0, (ts - lastTime) / 1000));
     lastTime = ts;
+    if (activeScene === 'loading') {
+      rafId = requestAnimationFrame(loop);
+      return;
+    }
 
     if (activeScene === 'game') {
       if (ctxObj) {
@@ -1127,6 +1186,7 @@ window.DR = (function () {
 
   function bindEvents() {
     canvas.addEventListener('pointerdown', function (e) {
+      if (activeScene === 'loading') return;
       window.DR_AUDIO.unlock();
       var p = toCanvasCoords(e);
       pointerDown = true;
@@ -1186,6 +1246,7 @@ window.DR = (function () {
     canvas.addEventListener('pointercancel', endPtr);
 
     canvas.addEventListener('wheel', function (e) {
+      if (activeScene === 'loading') return;
       if (activeScene === 'game' && window.DR_UI && window.DR_UI.onWheel) {
         if (window.DR_UI.onWheel(e.deltaY, ctxObj)) {
           e.preventDefault();
@@ -1200,6 +1261,7 @@ window.DR = (function () {
     }, { passive: false });
 
     window.addEventListener('keydown', function (e) {
+      if (activeScene === 'loading') return;
       window.DR_AUDIO.unlock();
       keysHeld[e.code] = true;
       if (activeScene !== 'game') {
@@ -1262,34 +1324,34 @@ window.DR = (function () {
       return !!stageHandlers[key];
     },
 
-    loadStage: function (ch, st, crossFadeDur) {
+    loadStage: async function (ch, st) {
       var key = ch + '-' + st;
       var sdata = window.DR_DATA && window.DR_DATA.stages[key];
-      if (!sdata) return false;
+      if (!sdata || activeScene === 'loading') return false;
       var handler = stageHandlers[key] || {
         init: function () {},
         onTap: function () { return false; }
       };
-      if (crossFadeDur && crossFadeDur > 0 && canvas) {
-        var snap = snapshotCanvas();
-        if (snap) transition = { snap: snap, elapsed: 0, dur: crossFadeDur };
-      }
-      if (ctxObj) {
-        if (ctxObj.isPopupOpen && ctxObj.isPopupOpen()) ctxObj.closePopup();
-        if (curHandler && curHandler.onExit) curHandler.onExit(ctxObj);
-      }
-      if (window.DR_AUDIO && window.DR_AUDIO.stopBgm) window.DR_AUDIO.stopBgm();
-      if (window.DR_AUDIO && window.DR_AUDIO.stopAllSfx) window.DR_AUDIO.stopAllSfx();
-      particles = [];
-      activeScene = 'game';
-      curStageKey = key;
-      curStageData = sdata;
-      curHandler = handler;
-      ctxObj = createStageContext(key, sdata, handler);
-      if (window.DR_UI && window.DR_UI.onStageLoaded) {
+      transition = null;
+      pointerDown = pointerDragged = false;
+      activeScene = 'loading';
+      try {
+        unloadStage();
+        await window.stageProgress.load(ch, st, stageJobs(key, sdata));
+        curStageKey = key;
+        curStageData = sdata;
+        curHandler = handler;
+        ctxObj = createStageContext(key, sdata, handler);
         window.DR_UI.onStageLoaded(ctxObj);
+        activeScene = 'game';
+        ctxObj._render(ctx);
+        window.stageProgress.finish();
+        return ctxObj;
+      } catch (error) {
+        console.error(error);
+        window.stageProgress.fail();
+        return false;
       }
-      return ctxObj;
     },
 
     restartStage: function () {
@@ -1301,7 +1363,7 @@ window.DR = (function () {
 
     getContext: function () { return ctxObj; },
     getImg: getImg,
-    preloadMenuImage: preloadMenuImage,
+    preloadMenuImage: (path, chinese) => preloadImage(menuImages, path, chinese),
     logicalW: logicalW,
     logicalH: logicalH,
     createSprite: createSprite,

@@ -151,11 +151,7 @@ let stagePack=null,stageLoading=false,retryDownload=null;
 function enterStage(episode,stage,enter){
     if(stageLoading)return;
     stageLoading=true;
-    document.documentElement.classList.add("stage-loading");
     imageStatus.hidden=true;
-    ctx.setTransform(1,0,0,1,0,0);
-    ctx.fillStyle="#000";
-    ctx.fillRect(0,0,canvas.width,canvas.height);
     const images=roomPlan(episode,stage);
     for(const [key,t] of textures)if(!t.menu&&!images.has(t.name))textures.delete(key);
     const jobs=[];
@@ -167,29 +163,13 @@ function enterStage(episode,stage,enter){
     });
     for(const key of audioPlan(episode,stage))jobs.push(()=>loadStageSound(key));
 
-    // Keep the gate closed across retries. A failed job must never release
-    // the scene, and retries must not redownload already completed files.
-    async function run(pending){
-        const failedJobs=[];
-        async function worker(){
-            while(pending.length){
-                const job=pending.shift();
-                try{await job()}catch{failedJobs.push(job)}
-            }
-        }
-        await Promise.all(Array.from({length:12},worker));
-        if(failedJobs.length){
-            retryDownload=()=>run(failedJobs).catch(report);
-            imageStatus.querySelector("span").textContent="关卡素材下载失败";
-            retryButton.hidden=imageStatus.hidden=false;
-            return;
-        }
+    const chapter=invoke(info,"reChangeEpisode",episode);
+    window.stageProgress.load(chapter,stage,jobs).then(()=>{
         stagePack={episode,stage,reveal:true};
         stageLoading=false;
         enter();
         paint();
-    }
-    run(jobs).catch(report);
+    }).catch(report);
 }
 
 function prepareScene(next){

@@ -45,7 +45,7 @@ window.DR_UI = (function () {
   var lastStage = { ch: 1, st: 1 };
 
   // ===== In-Game Layer States =====
-  var startEvent = null; // { ch, st, phase:'fade'|'in'|'out', t, ghostT }
+  var startEvent = null; // { ch, st, phase:'in'|'out', t, ghostT }
   var clearEvent = null; // { ch, st, t, ghostPlayed, ghostT, finished }
   var pickupFx = null;   // { icon, t, dur }
   var useFx = null;      // { icon, x, y, t, dur }
@@ -169,23 +169,11 @@ window.DR_UI = (function () {
     pressedBtn = null;
     clearEvent = null;
 
-    // Preload pickup shine frames and stage item icons to avoid first-frame pop-in
-    for (var ef = 1; ef <= 10; ef++) {
-      window.DR.getImg('Inventory/Inv_Effect/item_effect1_' + ef + '.png');
-    }
-    if (stageCtx && stageCtx.items) {
-      for (var ik in stageCtx.items) {
-        if (stageCtx.items[ik] && stageCtx.items[ik].icon) {
-          window.DR.getImg(stageCtx.items[ik].icon);
-        }
-      }
-    }
-
-    // Authentic EventLayer::StartEvent_Load (2.0s black fade -> 1.0s EaseOut3 slide in -> snd_e18 + 0.6s ghost -> 1.0s EaseIn3 slide out)
+    // The room is ready. Start the stage banner directly over the first frame.
     startEvent = {
       ch: stageCtx.ch,
       st: stageCtx.st,
-      phase: 'fade',
+      phase: 'in',
       t: 0,
       ghostT: -1
     };
@@ -394,12 +382,7 @@ window.DR_UI = (function () {
         startEvent.ghostT += dt;
         if (startEvent.ghostT >= 0.6) startEvent.ghostT = -1;
       }
-      if (startEvent.phase === 'fade') {
-        if (startEvent.t >= 2.0) {
-          startEvent.phase = 'in';
-          startEvent.t = 0;
-        }
-      } else if (startEvent.phase === 'in') {
+      if (startEvent.phase === 'in') {
         if (startEvent.t >= 1.0) {
           startEvent.phase = 'out';
           startEvent.t = 0;
@@ -900,13 +883,6 @@ window.DR_UI = (function () {
 
   function renderStartEvent(c) {
     if (!startEvent) return;
-
-    if (startEvent.phase === 'fade') {
-      var alpha = Math.max(0, 1 - startEvent.t / 2.0);
-      c.fillStyle = 'rgba(0, 0, 0, ' + alpha + ')';
-      c.fillRect(0, 0, VIEW_W, VIEW_H);
-      return;
-    }
 
     var barX, txtX;
     if (startEvent.phase === 'in') {
