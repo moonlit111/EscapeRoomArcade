@@ -2,15 +2,17 @@
 (function () {
   window.addEventListener('DOMContentLoaded', async function () {
     window.DR_UI.init();
+    window.loadingTitleArt = true;
+    const images = [window.DR_SCREENS.preloadMenu(), window.titleArtReady];
     if (!/^#\d+-\d+$/.test(location.hash) && location.hash !== '#menu') {
-      window.loadingTitleArt = true;
       const intro = ['title_bg.png', window.DR_UI.getLang().logo, 'title_start.png'];
-      await Promise.all([window.titleArtReady, ...intro.map(name => {
+      for (const name of intro) {
         const image = window.DR.getImg(name);
-        return image.decode ? image.decode().catch(() => {}) : Promise.resolve();
-      })]);
-      window.loadingTitleArt = false;
+        if (image.decode) images.push(image.decode().catch(() => {}));
+      }
     }
+    await Promise.all(images);
+    window.loadingTitleArt = false;
     window.DR.init();
     // Optional URL hash shortcut e.g. index.html#1-1 or index.html#menu
     if (location.hash && /^#\d+-\d+$/.test(location.hash)) {

@@ -140,7 +140,6 @@ window.DR_SCREENS = (function () {
       window.DR_AUDIO.playBgm('Sound/tmp');
     } else if (name === 'menu') {
       window.DR_AUDIO.playBgm('Sound/tmp');
-      for (var cf = 1; cf <= 5; cf++) window.DR.getImg('Menu/intro_top_clt_' + cf + '.png');
       menuState.releasing = null;
       menuState.dragActive = false;
       menuState.dragDx = 0;
@@ -168,24 +167,37 @@ window.DR_SCREENS = (function () {
     }
   }
 
-  function preloadStageMenuAssets(ch) {
-    if (!ch || ch < 1 || ch > 7) return;
-    window.DR.getImg('Menu/c' + ch + '_button_1.png');
-    if (ch <= 5) window.DR.getImg('Menu/c' + ch + '_button_2.png');
-    if (ch === 1) {
-      for (var s = 1; s <= 14; s++) window.DR.getImg('Menu/c1_button_number_' + s + '.png');
-    } else {
-      window.DR.getImg('Menu/c' + ch + '_button_number_-.png');
-      for (var d = 0; d <= 9; d++) window.DR.getImg('Menu/c' + ch + '_button_number_' + d + '.png');
-      if (ch === 2) {
-        for (var b = 11; b <= 14; b++) window.DR.getImg('Menu/c2_button_number_' + b + '.png');
-      } else if (ch === 3) {
-        window.DR.getImg('Menu/c3_button2_number_8.png');
-      } else if (ch === 4) {
-        window.DR.getImg('Menu/c4_button2_number_11.png');
-      } else if (ch === 5) {
-        window.DR.getImg('Menu/c5_button2_number_6.png');
+  async function preloadMenu() {
+    // Include the offscreen cards, both states of every progress key and
+    // all stage pages. Settings can swap the art while the menu is open.
+    const pending = [];
+    const menu = /^Menu\/(intro_(c\d_logo|bg\.|arrow\.|menu_|top_)|Key\/|c[1-7]_button|coin\.|new\.|p[01]\.|update_c8\.)/;
+    const overlay = /^Inventory\/(side|inven_attn3|button_close_[01])\.png$/;
+    for (const [path, spec] of Object.entries(window.DR_HD)) {
+      if (!menu.test(path) && !overlay.test(path)) continue;
+      pending.push([path, false]);
+      if (spec[2] & 2) pending.push([path, true]);
+    }
+    const state = document.getElementById('player-state');
+    const loadingText = state.textContent;
+    while (pending.length) {
+      const failed = [];
+      async function worker() {
+        while (pending.length) {
+          const job = pending.shift();
+          try { await window.DR.preloadMenuImage(...job); }
+          catch { failed.push(job); }
+        }
       }
+      await Promise.all(Array.from({ length: 12 }, worker));
+      if (!failed.length) break;
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.textContent = '重试';
+      state.replaceChildren('章节图片加载失败 ', retry);
+      await new Promise(resolve => retry.addEventListener('click', resolve, { once: true }));
+      state.textContent = loadingText;
+      pending.push(...failed);
     }
   }
 
@@ -198,7 +210,6 @@ window.DR_SCREENS = (function () {
     menuState.stagePage = 0;
     menuState.pageOffset = 0;
     menuState.popup = null;
-    if (menuState.depth === 1) preloadStageMenuAssets(menuState.curChap);
     window.DR.setScene('menu', 0.25);
   }
 
@@ -1186,7 +1197,6 @@ window.DR_SCREENS = (function () {
             return;
           }
           // Authentic Release() zoom+fade into Depth 1 Stage Select
-          preloadStageMenuAssets(ch);
           window.DR_AUDIO.play('snd_e17', 0.85);
           menuState.releasing = {
             kind: 'chap',
@@ -1311,6 +1321,7 @@ window.DR_SCREENS = (function () {
   }
 
   return {
+    preloadMenu: preloadMenu,
     onSceneEnter: onSceneEnter,
     openMenuAt: openMenuAt,
     update: update,

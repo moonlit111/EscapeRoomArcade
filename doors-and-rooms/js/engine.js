@@ -11,30 +11,59 @@ window.DR = (function () {
   // The source coordinate system drives anchors, hit masks, dragging and tweens.
   // Byte-packed textures may have different resolutions, even for the same object.
   var imgCache = new Map();
+  // A stage can fill the rotating cache. Its eviction must never cause a
+  // chapter card to be requested again on the swipe back to the menu.
+  var menuImages = new Map();
   var tintCache = {};
   var cachedPixels = 0;
   function logicalW(im) { return im && (im.gameW || im.naturalWidth) || 0; }
   function logicalH(im) { return im && (im.gameH || im.naturalHeight) || 0; }
 
+  function imageSource(path, spec, chinese) {
+    var flags = spec ? spec[2] : 0;
+    var pack = chinese && (flags & 2) ? 'zh/' : (flags & 1) ? 'hd/' : '';
+    return 'assets/' + pack + (pack ? path.replace(/\.png$/, '.webp') : path);
+  }
+
+  function makeImage(spec) {
+    var im = new Image();
+    if (spec) {
+      im.gameW = spec[0];
+      im.gameH = spec[1];
+    }
+    return im;
+  }
+
+  async function preloadMenuImage(path, chinese) {
+    const spec = window.DR_HD[path];
+    const src = imageSource(path, spec, chinese);
+    if (menuImages.has(src)) return;
+    const im = makeImage(spec);
+    await new Promise((resolve, reject) => {
+      window.retryTexture(im, reject);
+      im.onload = resolve;
+      im.src = src;
+    });
+    im.onload = im.onerror = null;
+    if (im.decode) await im.decode();
+    menuImages.set(src, im);
+  }
+
   function getImg(relPath) {
     if (!relPath) return null;
     var path = relPath.replace(/^assets\//, '');
     var spec = window.DR_HD && window.DR_HD[path];
-    var cn = spec && (spec[2] & 2) && (!window.DR_UI || window.DR_UI.getLang().code === 'cn');
-    var pack = cn ? 'zh/' : spec && (spec[2] & 1) ? 'hd/' : '';
-    var src = 'assets/' + pack + (pack ? path.replace(/\.png$/, '.webp') : path);
+    var src = imageSource(path, spec, !window.DR_UI || window.DR_UI.getLang().code === 'cn');
+    var prepared = menuImages.get(src);
+    if (prepared) return prepared;
     var im = imgCache.get(src);
     if (im) {
       imgCache.delete(src);
       imgCache.set(src, im);
       return im;
     }
-    im = new Image();
-    if (spec) {
-      im.gameW = spec[0];
-      im.gameH = spec[1];
-    }
-    if (pack) window.retryTexture(im);
+    im = makeImage(spec);
+    if (spec && spec[2]) window.retryTexture(im);
     // Bound retained decoded images during long sessions. Active sprites keep their own references.
     im.onload = function () {
       if (imgCache.get(src) !== im) return;
@@ -1272,6 +1301,7 @@ window.DR = (function () {
 
     getContext: function () { return ctxObj; },
     getImg: getImg,
+    preloadMenuImage: preloadMenuImage,
     logicalW: logicalW,
     logicalH: logicalH,
     createSprite: createSprite,
