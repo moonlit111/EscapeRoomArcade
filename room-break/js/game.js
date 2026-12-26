@@ -60762,7 +60762,8 @@ v7=r;
 r=call(0,"CCEaseOut","action","CCIntervalAction,F",v7,v8);
 v2=r;
 v7="_completeAddSepItem";
-r=call(0,"CCCallFunc","action","Object,String",v13,v7);
+// Touch release clears the drag slot before this sequence finishes. Use the animated sprite.
+r=call(0,"CCCallFuncND","action","Object,String,Object",v13,v7,v13._inventoryControlLayer._itemPocket);
 v3=r;
 v7=3;
 v7=Array(v7).fill(0);
@@ -61382,15 +61383,9 @@ r=call(v0,"CCSprite","setPosition","CGPoint",v1);
 pc=56;continue;;
 }throw Error("Loop limit in InventorySeparateLayer__checkItemTouchTime");
 });
-bind("InventorySeparateLayer","_completeAddSepItem","",function InventorySeparateLayer__completeAddSepItem(v3){
-let v0,v1,v2,r,pc=0;
-v2=0;
-v3._isSepAction=v2;
-v3._isSepItem=v2;
-v0=(v3._inventoryControlLayer??0);
-v1=(v3._separateItemCell??0);
-r=call(v0,"InventoryControlLayer","setItemOrder","I,I",v1,v2);
-return ;
+bind("InventorySeparateLayer","_completeAddSepItem","CCNode,Object",function InventorySeparateLayer__completeAddSepItem(layer,item,pocket){
+layer._isSepAction=0;
+if(item.parent===pocket)call(pocket,"CCLayer","reorderChild","CCNode,I",item,0);
 });
 bind("InventorySeparateLayer","_completeInitSepItem","",function InventorySeparateLayer__completeInitSepItem(v1){
 let v0,r,pc=0;
@@ -61499,11 +61494,15 @@ r=direct(v2,"InventorySeparateLayer","_stopCheckTouchTime","");
 v0=(v2._inventoryControlLayer??0);
 r=call(v0,"InventoryControlLayer","releaseItemLabel","");
 v2._isSelectItem=v1;
+v2._isSelectAction=v1;
+v2._isSepItem=v1;
 v0=-1;
 v2._separateItemCell=v0;
 return v1;
 }throw Error("Loop limit in InventorySeparateLayer_ccTouchesEnded");
 });
+// Dragging commits the split. A cancelled pointer must also settle the pieces and stop the hold timer.
+bind("InventorySeparateLayer","ccTouchesCancelled","MotionEvent",resolve("InventorySeparateLayer","ccTouchesEnded","MotionEvent"));
 bind("InventorySeparateLayer","ccTouchesMoved","MotionEvent",function InventorySeparateLayer_ccTouchesMoved(v7,v8){
 let v0,v1,v2,v3,v4,v5,v6,r,pc=0;
 for(let guard=0;guard<200000;guard++)switch(pc){
