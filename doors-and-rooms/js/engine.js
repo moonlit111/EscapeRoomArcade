@@ -415,7 +415,7 @@ window.DR = (function () {
   var lastTime = 0;
 
   // Pointer & Camera Pan State
-  var pointerDown = false;
+  var activePointer = null;
   var pointerStart = { x: 0, y: 0 };
   var pointerLast = { x: 0, y: 0 };
   var pointerDragged = false;
@@ -457,7 +457,7 @@ window.DR = (function () {
       }
     }
     activeScene = name;
-    pointerDown = false;
+    activePointer = null;
     pointerDragged = false;
     if (name !== 'game') {
       unloadStage();
@@ -1186,10 +1186,10 @@ window.DR = (function () {
 
   function bindEvents() {
     canvas.addEventListener('pointerdown', function (e) {
-      if (activeScene === 'loading') return;
+      if (activeScene === 'loading' || activePointer !== null || e.button !== 0) return;
       window.DR_AUDIO.unlock();
       var p = toCanvasCoords(e);
-      pointerDown = true;
+      activePointer = e.pointerId;
       pointerDragged = false;
       pointerStart = { x: p.x, y: p.y };
       pointerLast = { x: p.x, y: p.y };
@@ -1206,9 +1206,7 @@ window.DR = (function () {
       ctxObj._onPointerDown(p.x, p.y);
     });
 
-    canvas.addEventListener('pointermove', function (e) {
-      if (!pointerDown) return;
-      var p = toCanvasCoords(e);
+    function movePointer(p) {
       var dx = p.x - pointerLast.x;
       var dy = p.y - pointerLast.y;
       var dist = Math.hypot(p.x - pointerStart.x, p.y - pointerStart.y);
@@ -1224,13 +1222,27 @@ window.DR = (function () {
         return;
       }
       ctxObj._onPointerMove(p.x, p.y, dx, dy);
+    }
+
+    canvas.addEventListener('pointermove', function (e) {
+      if (e.pointerId === activePointer) movePointer(toCanvasCoords(e));
     });
 
     function endPtr(e) {
-      if (!pointerDown) return;
-      pointerDown = false;
-      var p = toCanvasCoords(e);
-      var wasDrag = pointerDragged;
+      if (e.pointerId !== activePointer) return;
+      activePointer = null;
+      var cancelled = e.type !== 'pointerup';
+      if (cancelled && activeScene !== 'game') {
+        window.DR_SCREENS.onCancel(activeScene);
+        return;
+      }
+      var p = cancelled ? pointerLast : toCanvasCoords(e);
+      // Some mobile browsers deliver the last part of a swipe only on release.
+      if (!cancelled && (p.x !== pointerLast.x || p.y !== pointerLast.y) &&
+          (pointerDragged || Math.hypot(p.x-pointerStart.x, p.y-pointerStart.y) > 10)) {
+        movePointer(p);
+      }
+      var wasDrag = cancelled || pointerDragged;
       if (activeScene !== 'game') {
         if (window.DR_SCREENS) window.DR_SCREENS.onUp(activeScene, p.x, VIEW_H - p.y, wasDrag);
         return;
@@ -1244,6 +1256,7 @@ window.DR = (function () {
 
     canvas.addEventListener('pointerup', endPtr);
     canvas.addEventListener('pointercancel', endPtr);
+    canvas.addEventListener('lostpointercapture', endPtr);
 
     canvas.addEventListener('wheel', function (e) {
       if (activeScene === 'loading') return;
@@ -1333,7 +1346,8 @@ window.DR = (function () {
         onTap: function () { return false; }
       };
       transition = null;
-      pointerDown = pointerDragged = false;
+      activePointer = null;
+      pointerDragged = false;
       activeScene = 'loading';
       try {
         unloadStage();

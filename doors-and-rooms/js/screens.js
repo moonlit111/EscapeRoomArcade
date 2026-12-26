@@ -1027,6 +1027,15 @@ window.DR_SCREENS = (function () {
     }
   }
 
+  function onCancel(scene) {
+    if (scene === 'menu') {
+      menuState.pressedBtn = null;
+      menuState.dragActive = false;
+      menuState.dragDx = 0;
+    } else if (scene === 'credit') creditState.pressedBack = false;
+    else if (scene === 'ending') endingState.pressedBtn = null;
+  }
+
   function onUp(scene, x, y, wasDrag) {
     if (scene === 'logo') {
       if (!logoState.done) {
@@ -1328,6 +1337,7 @@ window.DR_SCREENS = (function () {
     render: render,
     onDown: onDown,
     onMove: onMove,
+    onCancel: onCancel,
     onUp: onUp,
     onWheel: onWheel,
     onKeyDown: onKeyDown,

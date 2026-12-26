@@ -118,7 +118,12 @@ function step(dt){
             if(!o.tasks.has(name))continue;
             t.elapsed+=dt;
             if(t.elapsed+1e-8>=t.interval){
-                const elapsed=t.elapsed;t.elapsed=0;invoke(o,name,elapsed);
+                const elapsed=t.elapsed;t.elapsed=0;
+                // A scheduled selector receives float seconds. The gear puzzle
+                // also has a same-name int overload for a single roller index.
+                const update=resolve(o.$,name,"F");
+                if(update)update(o,elapsed);
+                else invoke(o,name,elapsed);
             }
         }
     }

@@ -59,6 +59,45 @@ function route(){
         replaceScene(make("PlayGameScene","I,I",ep,Number(match[2])));
     }else replaceScene(make("GameTitleScene"));
 }
+// The original move callback applies a 20-unit threshold to *each* event.
+// Modern touchscreens report many smaller moves. Measure from touch-down
+// until a drag starts, then follow the finger, including the release point.
+function moveChapter(layer,event,release=false){
+    if(layer._isStageSelectMode||!layer._isPressedEpisodeSymbol||!layer._touchPressedPoint)return 1;
+    const dx=event.x-layer._touchPressedPoint.x;
+    if(!layer._isDragedEpisodeSymbol){
+        if(Math.abs(dx)<12)return 1;
+        layer._isDragedEpisodeSymbol=1;
+        const file=invoke(info,"getOtherTextFileName");
+        const label=call(0,"LabelManager","shared","");
+        direct(layer,"StageSelectLayer","_updateNotification","String",
+            call(label,"LabelManager","makeStringFromFile","String,String",file,"/SELECT_EPISODE"));
+    }
+    layer._touchPressedPoint.x=event.x;
+    layer._dragMoveLength=(layer._dragMoveLength||0)+dx;
+    let distance=dx;
+    // Let a deliberate short swipe complete the native 150-unit page turn.
+    const total=layer._dragMoveLength;
+    if(release&&Math.abs(total)>=80&&Math.abs(total)<=150)
+        distance+=Math.sign(total)*151-total;
+    if(distance){
+        direct(layer,"StageSelectLayer","_moveEpisodeSymbol","F",distance);
+        direct(layer,"StageSelectLayer","_moveChainList","F",distance);
+        direct(layer,"StageSelectLayer","_rotateGearList","F",distance);
+    }
+    return 1;
+}
+const finishChapterTouch=resolve("StageSelectLayer","ccTouchesEnded","MotionEvent");
+bind("StageSelectLayer","ccTouchesMoved","MotionEvent",moveChapter);
+bind("StageSelectLayer","ccTouchesEnded","MotionEvent",(layer,event)=>{
+    moveChapter(layer,event,true);
+    return finishChapterTouch(layer,event);
+});
+bind("StageSelectLayer","ccTouchesCancelled","MotionEvent",(layer,event)=>{
+    if(layer._isPressedEpisodeSymbol)direct(layer,"StageSelectLayer","_sortEpisodeSymbol","");
+    layer._isPressedEpisodeSymbol=layer._isDragedEpisodeSymbol=layer._dragMoveLength=0;
+    return 1;
+});
 function input(event,phase){
     if(!ready||failed)return;
     const r=canvas.getBoundingClientRect();
@@ -67,7 +106,8 @@ function input(event,phase){
 }
 canvas.addEventListener("pointerdown",e=>{
     if(!ready||failed||stageLoading||waitingForImages||emptyScene||activePointer!==null||e.button!==0)return;
-    activePointer=e.pointerId;canvas.setPointerCapture(activePointer);
+    activePointer=e.pointerId;
+    try{canvas.setPointerCapture(activePointer)}catch{}
     sound.active=true;sound.sync();input(e,"Began");
 });
 canvas.addEventListener("pointermove",e=>{if(e.pointerId===activePointer)input(e,"Moved")});

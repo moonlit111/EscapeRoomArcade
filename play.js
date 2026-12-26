@@ -5,6 +5,33 @@
   const root = document.documentElement;
   const isDoors = !!document.getElementById('game-canvas');
   const credit = document.getElementById('translator');
+  // Both engines map touches from the displayed canvas rect to 800 x 480.
+  // Resize the canvas and its overlays together without restarting the room.
+  const android = root.hasAttribute('data-android');
+  if (android || matchMedia('(pointer: coarse)').matches) {
+    const key = 'arcade.landscape';
+    const mode = document.createElement('button');
+    mode.type = 'button';
+    mode.className = 'screen-mode';
+    function display(layout) {
+      root.dataset.screen = layout;
+      mode.textContent = layout === 'fill' ? '原比例' : '铺满';
+    }
+    let initial = 'fill';
+    try { if (localStorage.getItem(key) === 'fit') initial = 'fit'; } catch {}
+    display(initial);
+    window.toggleArcadeScreen = () => {
+      display(root.dataset.screen === 'fill' ? 'fit' : 'fill');
+      try { localStorage.setItem(key,root.dataset.screen); } catch {}
+    };
+    if (!android) {
+      const actions = document.createElement('div');
+      actions.className = 'display-actions';
+      button.replaceWith(actions);
+      actions.append(mode,button);
+      mode.addEventListener('click',window.toggleArcadeScreen);
+    }
+  }
   window.titleArtReady = Promise.all([...document.querySelectorAll('#translator img')].map(img =>
     img.decode ? img.decode().catch(() => {}) : Promise.resolve()
   ));
