@@ -1,0 +1,123 @@
+:root{
+  color-scheme:dark;
+  --gold:#dfbc7d;
+  --cream:#f7ecd4;
+  --serif:"Songti SC","STSong","Noto Serif CJK SC","SimSun",serif;
+  font:16px/1.5 "PingFang SC","Microsoft YaHei",sans-serif;
+  color:var(--cream);
+  background:#0b141a;
+}
+*{box-sizing:border-box}
+body{margin:0;display:grid;min-height:100vh;min-height:100svh;place-items:center;isolation:isolate}
+body::before{
+  content:"";position:fixed;inset:0;z-index:-1;
+  background:linear-gradient(180deg,#07141e4d,#050b1094 92%),
+   radial-gradient(ellipse at 50% 32%,#1231351a 26%,#050b10ac 110%),
+   url(art/study.webp) center 40% /cover no-repeat;
+}
+button,a{color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button{border:none;background:none;cursor:pointer;font:inherit;padding:0}
+:focus-visible{outline:2px solid #fff0b8;outline-offset:6px}
+.defs{position:absolute}
+header{
+  position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;
+  padding:max(15px,env(safe-area-inset-top)) max(4vw,env(safe-area-inset-right),24px) 0;color:#e3d6bc;
+}
+.brand,#help{display:flex;align-items:center;gap:9px;min-height:44px}
+.brand{font:20px/1 Georgia,serif;letter-spacing:.03em}
+.brand svg{width:30px;color:var(--gold)}
+#help{font-size:14px;letter-spacing:.08em}
+#help svg{width:20px}
+header :is(button,a):hover{color:white}
+main{width:min(86vw,1080px,133vh);padding:75px 0 42px;text-align:center}
+.crest{width:clamp(194px,22vw,285px);color:var(--gold);display:block;margin:auto}
+h1{
+  font:700 clamp(38px,4.2vw,65px)/1.28 var(--serif);
+  letter-spacing:.19em;text-indent:.19em;
+  color:var(--cream);text-shadow:0 2px 6px #0008;
+  margin:12px 0 clamp(32px,5.6vh,60px);
+}
+.games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,2.1vw,34px)}
+.game{
+  display:block;position:relative;text-align:left;isolation:isolate;
+  --edge:#dcaf69;--ink:#22130c;--light:#ffdb99;
+  aspect-ratio:1.32;background:var(--ink);
+  box-shadow:0 22px 48px -16px #000b,0 0 0 1px #0008;
+  border:1px solid color-mix(in srgb,var(--edge) 62%,transparent);
+  container-type:inline-size;
+}
+.portal{--edge:#98c7d4;--ink:#07191f;--light:#ace8ee}
+.scene{position:absolute;inset:0;width:100%;height:80%;object-fit:cover;z-index:-2}
+.game::before{
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(0deg,#06090a99,transparent 30%),
+    linear-gradient(0deg,var(--ink) 18%,transparent 42%),
+    radial-gradient(ellipse 75% 65% at 50% 38%, transparent 42%,#06060940 80%,#060607a1);
+}
+.trim{position:absolute;inset:6px;pointer-events:none;color:var(--edge);border:1px solid color-mix(in srgb,var(--edge) 38%,transparent)}
+.trim svg{position:absolute;width:14%;max-width:70px}
+.trim svg:nth-child(1){top:-2px;left:-2px}
+.trim svg:nth-child(2){top:-2px;right:-2px;transform:scaleX(-1)}
+.trim svg:nth-child(3){bottom:-2px;left:-2px;transform:scaleY(-1)}
+.trim svg:nth-child(4){bottom:-2px;right:-2px;transform:scale(-1)}
+.caption{position:absolute;inset:auto 7% 8%;display:flex;gap:4.2cqw;align-items:center}
+.icon{width:15.5cqw;height:15.5cqw;filter:drop-shadow(0 3px 4px #0008)}
+.icon,.scene{user-select:none;-webkit-user-drag:none}
+.name{display:grid;gap:1.2cqw;line-height:1.1}
+.name strong{font:700 6.4cqw/1.16 var(--serif);letter-spacing:.1em;color:#fff4df}
+.name span{font:4.1cqw/1.1 Georgia,serif;letter-spacing:.035em;color:var(--light)}
+.play{
+  width:10.8cqw;aspect-ratio:1;margin-left:auto;border-radius:50%;
+  border:1.5px solid var(--edge);color:var(--light);display:grid;place-items:center;
+  box-shadow:0 0 0 4px #10121455,inset 0 0 16px #fff1;
+}
+.play svg{width:61%;margin-right:4%}
+@media(any-hover:hover){
+ .game,.play,.scene{transition:filter .25s,border-color .25s,background-color .25s,color .25s,box-shadow .25s}
+ .game:hover{border-color:var(--edge);box-shadow:0 12px 60px -24px color-mix(in srgb,var(--edge) 54%,transparent)}
+ .game:hover .scene{filter:brightness(1.11)}
+}
+.game:is(:hover,:focus-visible,:active) .play{color:var(--ink);background:var(--light);box-shadow:0 0 24px #fff3}
+.save{display:flex;align-items:center;justify-content:center;gap:9px;color:#b1bbbc;font:14px/1.5 "Microsoft YaHei",sans-serif;letter-spacing:.05em;margin:clamp(28px,5vh,60px) auto 0}
+.save svg{width:17px}
+dialog{background:#121d21;color:#e7e4dc;width:min(460px,90vw);border:1px solid #aa9267;padding:30px 34px 26px;box-shadow:0 15px 70px #0009}
+dialog::backdrop{background:#040b0fc4;backdrop-filter:blur(4px)}
+dialog h2,dialog h3{margin:0;font:700 26px var(--serif);color:var(--cream)}
+dialog h3{font-size:19px;margin-top:22px}
+dialog small{margin-left:7px;font:13px "Microsoft YaHei",sans-serif;color:var(--gold)}
+dialog p{font-size:14px;line-height:1.8;margin:9px 0 0}
+dialog form{float:right}
+dialog button{font:26px/1 Arial;width:32px;color:#ecdebd}
+.note{padding-top:17px;margin-top:22px;border-top:1px solid #93826475;color:#b9c9cc}
+@media(max-width:700px) and (orientation:portrait){
+  header{padding-inline:6vw}
+  .brand{font-size:17px}
+  .brand svg{width:25px}
+  #help{font-size:13px}
+  main{width:min(87vw,425px,47svh);padding:76px 0 26px}
+  .crest{width:158px}
+  h1{font-size:clamp(28px,8.2vw,39px);margin:7px 0 24px;letter-spacing:.14em;text-indent:.14em}
+  .games{grid-template-columns:1fr;gap:19px}
+  .game{aspect-ratio:1.5}
+  .caption{inset:auto 7.5% 8.8%}
+  .scene{object-position:center 55%}
+  .name strong{font-size:6.8cqw}
+  .save{font-size:12px;margin-top:24px}
+}
+@media(orientation:landscape) and (max-height:640px){
+  header{padding-top:4px;padding-inline:max(3vw,env(safe-area-inset-left),18px);z-index:1}
+  .brand{font-size:16px}
+  .brand svg{width:22px}
+  #help{font-size:13px}
+  main{width:min(88vw,155vh);padding:38px 0 18px}
+  h1{font-size:min(7vh,36px);margin:0 0 4vh}
+  .crest{display:none}
+  .save{font-size:12px;margin-top:4vh}
+}
+@media(orientation:portrait) and (max-height:640px){
+  header{padding-top:6px}
+  main{padding-block:53px 12px}
+  .save{margin-top:13px}
+  h1{margin-bottom:16px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}

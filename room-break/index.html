@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>密室逃脱 · 交互增强版 2K · 1.0.8</title>
+<link rel="icon" href="assets/hd/s2270.webp">
+<style>
+@font-face{font-family:Droid;src:url(assets/base/DroidSans.ttf)}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;background:#080707;overflow:hidden;color:#f5e5c4}
+body{display:grid;place-items:center;user-select:none;-webkit-user-select:none;font:16px Droid,"Microsoft YaHei",sans-serif}
+canvas{display:block;width:min(100vw,166.6666667vh);height:min(60vw,100vh);touch-action:none;cursor:pointer;outline:none}
+canvas:focus-visible{outline:2px solid #ca9756;outline-offset:-2px}
+#rotate-tip{display:none}
+@media (orientation:portrait) {
+  #rotate-tip{position:absolute;top:calc(50% + 30vw + 5vh);display:flex;align-items:center;gap:10px;
+    font:14px "Microsoft YaHei",sans-serif;letter-spacing:.04em;color:#c6bba9;pointer-events:none}
+  #rotate-tip::before{content:"";width:21px;height:12px;border:1.5px solid currentColor;border-radius:3px;
+    background:linear-gradient(currentColor,currentColor) no-repeat right 2px center/1px 6px}
+}
+output{position:absolute;background:#120f0b;padding:12px 22px;max-width:90vw;line-height:1.55;border-bottom:1px solid #997348}
+</style>
+<link rel="stylesheet" href="../play.css">
+</head>
+<body>
+<nav id="player-bar" aria-label="游戏导航">
+  <a href="../" aria-label="返回游戏选择页"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m10 5-7 7 7 7M3 12h18"/></svg>游戏厅</a>
+  <strong><img alt="" src="assets/hd/s2270.webp">密室逃脱</strong>
+  <button type="button" title="全屏游玩 (F)"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>全屏</button>
+</nav>
+<div role="status" id="player-loading"><img src="assets/hd/s2270.webp" alt=""><span id="player-state">正在载入密室逃脱…</span></div>
+<canvas tabindex="0" aria-label="Room Break。点击或拖动画面操作，F 键切换全屏，H 键返回标题。" width="2560" height="1536"></canvas>
+<span id="rotate-tip"></span>
+<output id="message">正在载入密室逃脱…</output>
+<script src="../play.js"></script>
+<script src="js/vendor/sql-asm.js"></script>
+<script src="js/content.js"></script>
+<script src="js/zh.js"></script>
+<script src="js/hd.js"></script>
+<script src="js/runtime.js"></script>
+<script src="js/canvas.js"></script>
+<script src="js/effects.js"></script>
+<script src="js/game.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+(() => {
+  const button = document.querySelector('#player-bar button');
+  const loading = document.getElementById('player-loading');
+  const state = document.getElementById('player-state');
+  const root = document.documentElement;
+  const isDoors = !!document.getElementById('game-canvas');
+  if (!document.fullscreenEnabled) button.hidden = true;
+  button.addEventListener('click', async () => {
+    try { await root.requestFullscreen(); }
+    catch { button.hidden = true; }
+  });
+  if (isDoors) window.addEventListener('keydown', e => {
+    if (e.key.toLowerCase() !== 'f' || e.ctrlKey || e.altKey || e.metaKey || e.repeat || button.hidden) return;
+    if (document.fullscreenElement) document.exitFullscreen();
+    else button.click();
+  });
+
+  // One retry per image for a dropped connection. No duplicate low-resolution pack.
+  window.retryTexture = function (img) {
+    img.onerror = () => {
+      img.onerror = null;
+      const src = img.src;
+      setTimeout(() => { img.src = src; }, 350);
+    };
+  };
+  function showError() {
+    state.textContent = '加载未完成，请检查网络后';
+    const retry = document.createElement('a');
+    retry.href = location.href;
+    retry.textContent = '重新加载';
+    retry.onclick = event => { event.preventDefault(); location.reload(); };
+    state.append(retry);
+  }
+  window.addEventListener('error', e => {
+    if (e.target instanceof HTMLScriptElement || e.error) showError();
+  }, true);
+  window.addEventListener('load', () => {
+    const boot = Date.now();
+    const id = setInterval(() => {
+      if (isDoors ? window.DR && window.DR_UI && window.DR_SCREENS && DR.getScene() : typeof ready !== 'undefined' && ready) {
+        clearInterval(id);
+        loading.hidden = true;
+      } else if (Date.now() - boot > 15000 || (!isDoors && typeof failed !== 'undefined' && failed)) {
+        clearInterval(id);
+        showError();
+      }
+    }, 60);
+  });
+})();

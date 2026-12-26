@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e171c">
+  <meta name="description" content="打开一扇门，或走进另一重世界。选择《逃脱本色》或《密室逃脱》，在浏览器里直接游玩中文高清版。">
+  <title>密室解谜合集 · moonlit111</title>
+  <link rel="icon" href="key.svg">
+  <link rel="stylesheet" href="lobby.css">
+</head>
+<body>
+  <svg width="0" height="0" class="defs" aria-hidden="true">
+    <defs>
+      <g id="fillet" fill="none" stroke="currentColor">
+        <path d="M1 57V1h56M7 40V18L18 7h22M7 27 27 7"/>
+        <path d="M7 7h5l-5 5ZM2 54l3 5-3 5M54 2l5 3 5-3" fill="currentColor"/>
+      </g>
+      <g id="start"><path d="M10 6.6Q10 5 11.6 6L23 13q1.6 1 0 2L11.6 22Q10 23 10 21.4Z" fill="currentColor"/></g>
+    </defs>
+  </svg>
+  <header>
+    <a class="brand" href="https://github.com/moonlit111/EscapeRoomArcade" aria-label="在 GitHub 查看 moonlit111 的密室解谜合集">
+      <svg viewBox="0 0 36 36" aria-hidden="true" fill="currentColor"><path d="M28 26A14 14 0 0 1 12 4a15 15 0 1 0 16 22Z"/><path d="m22 3 1.8 7.2L31 12l-7.2 1.8L22 21l-1.8-7.2L13 12l7.2-1.8ZM31 17l1 3 3 1-3 1-1 3-1-3-3-1 3-1Z"/></svg>
+      moonlit111
+    </a>
+    <button id="help" type="button" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C8.5 4 5 4 2 5v14c3-1 6-1 10 1 4-2 7-2 10-1V5c-3-1-6-1-10 1v14"/></svg>游玩说明
+    </button>
+  </header>
+  <main>
+    <div class="title">
+      <svg viewBox="0 0 320 48" class="crest" aria-hidden="true" fill="none" stroke="currentColor">
+        <path d="M2 28h109l9-5h17M43 32h69l8 5h24M318 28H209l-9-5h-17m94 9h-69l-8 5h-24"/>
+        <path d="m25 28 5-3 5 3-5 3zm260 0 5-3 5 3-5 3zM124 28l5-3 5 3-5 3zm62 0 5-3 5 3-5 3z" fill="currentColor"/>
+        <path d="m160 2 19 11v22l-19 11-19-11V13Z" stroke-width="1.4"/>
+        <path d="m160 6 15.5 9v18L160 42l-15.5-9V15Z" opacity=".58"/>
+        <path d="M157.8 23.8a5.6 5.6 0 1 1 4.4 0L165 34h-10Z" fill="currentColor"/>
+      </svg>
+      <h1>密室解谜合集</h1>
+    </div>
+    <nav class="games" aria-label="选择游戏">
+      <a class="game door" href="doors-and-rooms/" aria-label="开始游戏，逃脱本色 Doors &amp; Rooms，66 关">
+        <img class="scene" src="art/door.webp" width="1280" height="768" alt="" fetchpriority="high">
+        <span class="caption">
+          <img class="icon" src="doors-and-rooms/icon.png" width="72" height="72" alt="">
+          <span class="name"><strong>逃脱本色</strong><span lang="en">Doors &amp; Rooms</span></span>
+          <span class="play"><svg viewBox="0 0 28 28" aria-hidden="true"><use href="#start"/></svg></span>
+        </span>
+        <span class="trim" aria-hidden="true"><svg viewBox="0 0 66 66"><use href="#fillet"/></svg><svg viewBox="0 0 66 66"><use href="#fillet"/></svg><svg viewBox="0 0 66 66"><use href="#fillet"/></svg><svg viewBox="0 0 66 66"><use href="#fillet"/></svg></span>
+      </a>
+      <a class="game portal" href="room-break/" aria-label="开始游戏，密室逃脱 Room Break，31 关">
+        <img class="scene" src="art/portal.webp" width="1280" height="768" alt="" fetchpriority="high">
+        <span class="caption">
+          <img class="icon" src="room-break/assets/hd/s2270.webp" width="72" height="72" alt="">
+          <span class="name"><strong>密室逃脱</strong><span lang="en">Room Break</span></span>
+          <span class="play"><svg viewBox="0 0 28 28" aria-hidden="true"><use href="#start"/></svg></span>
+        </span>
+        <span class="trim" aria-hidden="true"><svg viewBox="0 0 66 66"><use href="#fillet"/></svg><svg viewBox="0 0 66 66"><use href="#fillet"/></svg><svg viewBox="0 0 66 66"><use href="#fillet"/></svg><svg viewBox="0 0 66 66"><use href="#fillet"/></svg></span>
+      </a>
+    </nav>
+    <p class="save"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><path d="M3 2h10l4 4v11H3Z M6 2v5h7V2M6 17v-6h8v6"/></svg>通关记录自动保存在当前浏览器</p>
+  </main>
+  <dialog aria-labelledby="tips">
+    <form method="dialog"><button aria-label="关闭说明" value="close" autofocus>×</button></form>
+    <h2 id="tips">游玩说明</h2>
+    <p>点击游戏封面进入。用鼠标或手指点选物品，拖动画面查看房间。手机横屏时能看清更多细节。</p>
+    <h3>逃脱本色 <small>7 章，共 66 关</small></h3>
+    <p>点左上角的背包，可以使用、组合、拆分或观察道具。查看机关时，先关闭特写再切换道具。</p>
+    <h3>密室逃脱 <small>教学关和 6 章，共 31 关</small></h3>
+    <p>点右下角的播放键进入选章页，向左拖动切换章节。进房间后，点右侧手形图标切换动作，从左侧向右拖出物品栏。</p>
+    <p class="note">点「游戏厅」返回这里。离开前请先完成当前关卡，未完成的解谜步骤不会保存。支持全屏的浏览器可按 F 切换全屏。</p>
+  </dialog>
+  <script>
+    const instructions = document.querySelector('dialog');
+    document.querySelector('#help').addEventListener('click', () => instructions.showModal());
+    instructions.addEventListener('click', event => {
+      if (event.target !== instructions) return;
+      const rect = instructions.getBoundingClientRect();
+      if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) instructions.close();
+    });
+  </script>
+</body>
+</html>
