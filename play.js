@@ -24,6 +24,7 @@
     };
   };
   function showError() {
+    root.classList.remove('stage-loading');
     state.textContent = '加载未完成，请检查网络后';
     const retry = document.createElement('a');
     retry.href = location.href;

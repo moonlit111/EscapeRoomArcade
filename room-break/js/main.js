@@ -20,6 +20,13 @@ function updateImageStatus(){
     }
 }
 retryButton.addEventListener("click",()=>{
+    if(retryStage){
+        const retry=retryStage;
+        retryStage=null;
+        imageStatus.hidden=true;
+        retry();
+        return;
+    }
     for(const tex of unavailable)loadImage(tex,tex.image.src);
     imageStatus.hidden=true;
     paint();
@@ -40,6 +47,7 @@ function refreshWebTitle(layer){
 }
 function report(err){
     failed=true;
+    document.documentElement.classList.remove("stage-loading");
     message.hidden=false;
     message.textContent="载入失败 · "+err.message+"。按 H 返回标题。";
     console.error(err.stack||err);
@@ -58,7 +66,7 @@ function input(event,phase){
     try{dispatch(phase,x,y);paint()}catch(e){report(e)}
 }
 canvas.addEventListener("pointerdown",e=>{
-    if(!ready||failed||waitingForImages||emptyScene||activePointer!==null||e.button!==0)return;
+    if(!ready||failed||stageLoading||waitingForImages||emptyScene||activePointer!==null||e.button!==0)return;
     activePointer=e.pointerId;canvas.setPointerCapture(activePointer);
     sound.active=true;sound.sync();input(e,"Began");
 });
@@ -70,7 +78,7 @@ for(const event of ["pointerup","pointercancel","lostpointercapture"])canvas.add
 canvas.oncontextmenu=e=>e.preventDefault();
 canvas.addEventListener("wheel",e=>{
     const layer=listeners[0];
-    if(!ready||failed||waitingForImages||emptyScene||activePointer!==null||e.ctrlKey||e.metaKey||!e.deltaY||
+    if(!ready||failed||stageLoading||waitingForImages||emptyScene||activePointer!==null||e.ctrlKey||e.metaKey||!e.deltaY||
        layer?.$!=="TrophyLayer"||!layer._trophyBar)return;
     const last=layer._TrophyList.at(-1);
     if(!last)return;
@@ -94,7 +102,7 @@ let last;
 function loop(time){
     try{
         const dt=Math.max(.001,Math.min(.075,((time-last)||16.7)/1000));last=time;
-        if(!document.hidden){
+        if(!document.hidden&&!stageLoading){
             if(!waitingForImages)step(dt);
             paint();
         }

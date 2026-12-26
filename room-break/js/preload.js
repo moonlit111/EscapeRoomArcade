@@ -8,15 +8,6 @@ async function decodeImage(tex){
         tex.status="ready";
     }catch{tex.status="error"}
 }
-function canWarmDecode(img){
-    let pixels=img.naturalWidth*img.naturalHeight;
-    for(const t of textures.values()){
-        if(t.status==="ready"||t.status==="decoding"){
-            pixels+=t.image.naturalWidth*t.image.naturalHeight;
-        }
-    }
-    return pixels<=48000000;
-}
 function loadImage(tex,url){
     const img=tex.image;
     tex.status="loading";
@@ -27,9 +18,6 @@ function loadImage(tex,url){
     }).then(ok=>{
         img.onload=img.onerror=null;
         if(!ok){tex.status="error";return}
-        // On larger stages, keep downloading compressed images but leave
-        // additional decodes to the browser until a sprite needs them.
-        if(tex.preload&&!canWarmDecode(img)){tex.status="fetched";return}
         return decodeImage(tex);
     });
 }
@@ -38,12 +26,11 @@ function loadImage(tex,url){
 // numbers in the selector. Several puzzles share art across stages.
 const extraArt={
     "0-1":["e4_s4_det3_5","e4_s4_det3_6"],
-    "1-3":["e1_r3_dir3."],
     "1-4":["e1_s1_det2_","e1_s5_det1_"],
-    "3-1":["case11.","e3_s3_det1_"],
+    "3-1":["e3_s3_det1_"],
     "3-2":["e3_s3_det1_"],
     "3-3":["e3_r2_dir2.","e3_r2_obj14.","e3_r2_obj15."],
-    "3-4":["e3_r4_dir2.","e3_s3_det1_"],
+    "3-4":["e3_s3_det1_"],
     "6-3":["e6_s1_det1_"]
 };
 const artwork=Object.keys(Assets.images).map(key=>[key,key.replace(/^obb\//,"")]);
@@ -63,31 +50,121 @@ function imagePlan(...prefixes){
     return names;
 }
 function roomPlan(episode,stage){
-    // Room numbers aren't stage numbers. Load the starting room first,
-    // then the details and the other rooms reachable in this stage.
-    const rooms=database.exec(
-        "SELECT r.isBasic,r.imageName,s.imageName FROM RoomData r "+
-        "LEFT JOIN ObjectData o ON o.roomID=r.roomID "+
-        "LEFT JOIN ObjectState s ON s.objectID=o.objectID "+
-        "WHERE r.episodeNumber=? AND r.stageNumber=? ORDER BY o.visible DESC,s.isBasic DESC",
-        [episode,stage])[0]?.values||[];
-    const primary=new Set(),secondary=new Set();
-    for(const [basic,bg,object] of rooms){
-        const group=basic?primary:secondary;
-        for(const name of [bg,object]){
-            if(name&&Assets.images["obb/"+name])group.add("obb/"+name);
-        }
-    }
+    // Include every room's alternate states and scripted animations, even
+    // when the first visit only displays a subset of its objects.
+    const rooms=database.exec("SELECT imageName FROM RoomData WHERE episodeNumber=? AND stageNumber=?",
+        [episode,stage])[0].values;
+    const prefixes=rooms.map(([name])=>name.replace(/bg\d*\.png$/,""));
     const level="e"+episode+"_s"+stage, character="e"+(episode||5);
-    const details=imagePlan(
-        "ui_pause","inv_","cur_","health_bar","ability_","par_cur_","par_useitem",
+    if(stage===1)prefixes.push("e"+episode+"_intro");
+    if(stage===5)prefixes.push("e"+episode+"_ending");
+    const images=imagePlan(...prefixes,level+"_",...(extraArt[episode+"-"+stage]||[]),
+        "ui_","inv_","cur_","health_","ability_","par_","case","event_",
         "char_"+character,"dia_"+character,"dia_skip","dia_char","dia_talkbox","dia_hero",
-        "det_",...(extraArt[episode+"-"+stage]||[]),
-        level+"_det",level+"_item","AchievementBg.","sys_","ui_play","main_back");
-    return new Set([...imagePlan("loading_"),...primary,...details,...secondary]);
+        "det_","ddet_","AchievementBg","sys_","main_back","mes_","get_","clear_",
+        "gameover_","res_","think_","goldkey","loading_");
+    // Items and object states can also point into another room's artwork.
+    const referenced=database.exec(
+        "SELECT imageName FROM ItemData WHERE episodeNumber=?1 AND stageNumber=?2 "+
+        "UNION SELECT s.imageName FROM RoomData JOIN ObjectData USING(roomID) "+
+        "JOIN ObjectState s USING(objectID) WHERE episodeNumber=?1 AND stageNumber=?2",
+        [episode,stage])[0]?.values||[];
+    for(const [name] of referenced){
+        if(Assets.images[name])images.add(name);
+        else if(Assets.images["obb/"+name])images.add("obb/"+name);
+    }
+    return images;
 }
 
-let warmQueue=[],warming=0,selectedChapter;
+// Keep the bytes of the game's bundled audio for reuse. Audio.preload alone
+// is only a hint and mobile browsers may postpone downloading until play().
+const stageAudio=new Map();
+function audioPlan(episode,stage){
+    const keys=new Set(Object.keys(Assets.sound).filter(key=>/^snd_[fp]/.test(key)));
+    function add(name){
+        const key=name?.toLowerCase().replace(/\.(mp3|wav|ogg)$/,"");
+        if(Assets.sound[key])keys.add(key);
+    }
+    if(stage===1&&episode)add("snd_b1");
+    if(stage===5)add(["","ep3_3","ep2_3","ep1_1","ep4_2","ep5_3","snd_b1"][episode]);
+    // The opening, dialogue and object interactions use separate sound lists.
+    const params=[episode,stage];
+    const rows=sql=>database.exec(sql,params)[0]?.values||[];
+    for(const [name] of rows("SELECT fileName FROM StageTable JOIN SoundData USING(soundID) "+
+        "WHERE episodeNumber=? AND stageNumber=?"))add(name);
+    for(const [bg,fx] of rows("SELECT DISTINCT bgSound,effectSound FROM scene_master JOIN SceneData USING(sceneID) "+
+        "WHERE episodeNumber=? AND stageNumber=?")){add(bg);add(fx)}
+    const sounds=new Map(database.exec("SELECT soundID,fileName FROM SoundData")[0].values);
+    const events=rows(
+        "WITH states AS (SELECT stateID FROM RoomData JOIN ObjectData USING(roomID) "+
+        "JOIN ObjectState USING(objectID) WHERE episodeNumber=?1 AND stageNumber=?2), "+
+        "actions AS (SELECT * FROM CursorEventTable JOIN states USING(stateID)) "+
+        "SELECT eventData FROM EventInfoTable WHERE eventData LIKE '%&snd_%' AND eventID IN ("+
+        "SELECT handsID FROM actions UNION SELECT searchID FROM actions UNION SELECT footsID FROM actions "+
+        "UNION SELECT eventID FROM ItemCursorEventTable JOIN states USING(stateID) "+
+        "UNION SELECT eventID FROM ConditionEventTable WHERE episodeNumber=?1 AND stageNumber=?2 "+
+        "UNION SELECT eventID FROM StageTable WHERE episodeNumber=?1 AND stageNumber=?2)");
+    for(const [codes] of events){
+        for(const match of codes.matchAll(/&snd_(\d+)/g))add(sounds.get(Number(match[1])));
+    }
+    return keys;
+}
+async function loadStageSound(key){
+    if(stageAudio.has(key)||location.protocol==="file:")return;
+    const response=await fetch(Assets.sound[key]);
+    if(!response.ok)throw Error(key);
+    const blob=await response.blob();
+    if(!blob.size)throw Error(key);
+    stageAudio.set(key,URL.createObjectURL(blob));
+}
+
+let stagePack=null,stageLoading=false,retryStage=null;
+function enterStage(episode,stage,enter){
+    if(stageLoading)return;
+    stageLoading=true;
+    document.documentElement.classList.add("stage-loading");
+    imageStatus.hidden=true;
+    warmQueue=[];
+    ctx.setTransform(1,0,0,1,0,0);
+    ctx.fillStyle="#000";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+    const images=roomPlan(episode,stage);
+    for(const [key,t] of textures)if(!images.has(t.name))textures.delete(key);
+    const jobs=[];
+    for(const key of images)jobs.push(async()=>{
+        const t=texture(key);
+        if(t.status==="error")loadImage(t,t.image.src);
+        await t.loaded;
+        if(t.status!=="ready")throw Error(key);
+    });
+    for(const key of audioPlan(episode,stage))jobs.push(()=>loadStageSound(key));
+
+    // Keep the gate closed across retries. A failed job must never release
+    // the scene, and retries must not redownload already completed files.
+    async function run(pending){
+        const failedJobs=[];
+        async function worker(){
+            while(pending.length){
+                const job=pending.shift();
+                try{await job()}catch{failedJobs.push(job)}
+            }
+        }
+        await Promise.all(Array.from({length:12},worker));
+        if(failedJobs.length){
+            retryStage=()=>run(failedJobs).catch(report);
+            imageStatus.querySelector("span").textContent="关卡素材下载失败";
+            retryButton.hidden=imageStatus.hidden=false;
+            return;
+        }
+        stagePack={episode,stage,reveal:true};
+        stageLoading=false;
+        enter();
+        paint();
+    }
+    run(jobs).catch(report);
+}
+
+let warmQueue=[],warming=0;
 function warmImages(){
     // Only three background requests at once. Demand loads bypass this queue.
     while(warming<3&&warmQueue.length){
@@ -98,18 +175,23 @@ function warmImages(){
     }
 }
 function prepareScene(next){
-    selectedChapter=undefined;
-    const layer=next.children[0];
+    if(next.$==="StageSelectScene"||next.$==="GameTitleScene")stagePack=null;
+    if(stagePack){
+        // Keep the same cache through the intro, gameplay, retry and ending.
+        // The original timer loads five batches and then shows a tip for
+        // three seconds. All assets are ready, so initialize in one pass.
+        if(next.$==="PlayGameScene"){
+            for(let i=0;i<5&&next.tasks.has("_loadData");i++)invoke(next,"_loadData",0);
+            remove(next,next._loadingLayer,true);
+        }
+        return;
+    }
     let names=new Set();
     if(next.$==="GameTitleScene"){
         names=imagePlan("loading_","title_bg","title_play","title_symbol","main_","trophy_",
             "title_info_bg",info.g_System.language===1?"title_info_kor":"title_info_eng","title_info_jap");
     }else if(next.$==="StageSelectScene"){
         names=imagePlan("loading_","main_");
-    }else if(next.$==="MainEventScene"&&layer._isPlayGame){
-        names=roomPlan(layer._episodeNumber,layer._stageNumber);
-    }else if(next.$==="PlayGameScene"){
-        names=roomPlan(info.g_RoomInfo.episode,info.g_RoomInfo.stage);
     }
     // Keep incoming sprites and matching preloads, including pending decodes.
     const keep=new Set();
@@ -121,13 +203,5 @@ function prepareScene(next){
         if(!names.has(t.name)&&!keep.has(t.image))textures.delete(key);
     }
     warmQueue=[...names];
-    warmImages();
-}
-function prepareChapter(layer){
-    if(!layer?._isStageSelectMode||selectedChapter===(layer._selectedSymbol||0))return;
-    selectedChapter=layer._selectedSymbol||0;
-    const episode=invoke(info,"changeEpisode",selectedChapter);
-    const names=episode?imagePlan("event_","e"+episode+"_intro"):roomPlan(0,1);
-    warmQueue.unshift(...names);
     warmImages();
 }

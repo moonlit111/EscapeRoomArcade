@@ -86970,7 +86970,7 @@ v2=(v3._selectedStage??0);
 r=call(v0,"DataControl","isOpenedStage","I,I",v1,v2);
 v0=r;
 if(v0===0){pc=35;continue;};
-r=direct(v3,"StageSelectLayer","_checkIntro","");
+enterStage(v1,v2,()=>direct(v3,"StageSelectLayer","_checkIntro",""));
 r=call(0,"SoundPlayer","sharedSound","");
 v0=r;
 v1="snd_f19";

@@ -21,17 +21,13 @@ function texture(name,preload=false){
         const [src,width,height]=Assets.images[key],image=new Image();
         const path=zh||src, hd=HighRes[path];
         const density=hd?.startsWith("clear/")?6:hd?4:1;
-        const tex={name:key,size:size(width,height),image,localized:!!zh,density,preload};
+        const tex={name:key,size:size(width,height),image,localized:!!zh,density};
         textures.set(id,tex);
         image.fetchPriority=preload?"low":"auto";
         loadImage(tex,hd?"assets/hd/"+hd+".webp":path);
     }
     const tex=textures.get(id);
-    if(!preload){
-        tex.preload=false;
-        if(tex.status==="loading")tex.image.fetchPriority="high";
-        if(tex.status==="fetched")tex.loaded=decodeImage(tex);
-    }
+    if(!preload&&tex.status==="loading")tex.image.fetchPriority="high";
     return tex;
 }
 function initNode(o,type){
@@ -86,6 +82,13 @@ function attach(parent,o,z=0){
 }
 const compare=(a,b)=>a.z-b.z||a.order-b.order;
 function replaceScene(next){
+    if(next.$==="PlayGameScene"){
+        const {episode,stage}=info.g_RoomInfo;
+        if(stagePack?.episode!==episode||stagePack.stage!==stage){
+            enterStage(episode,stage,()=>replaceScene(next));
+            return;
+        }
+    }
     if((next.$==="StageSelectScene"||next.$==="GameTitleScene")&&/^#[0-6]-[1-5]$/.test(location.hash)){
         // Keep the current scene alive. A hashchange here would reload the page.
         history.replaceState(history.state,"",location.href.split("#")[0]);
@@ -95,6 +98,7 @@ function replaceScene(next){
     prepareScene(next);
 }
 function dispatch(phase,x,y){
+    if(stageLoading)return;
     const event={x,y};
     for(const o of [...listeners]){
         if(!o.entered||!listeners.includes(o))continue;
@@ -102,6 +106,7 @@ function dispatch(phase,x,y){
     }
 }
 function step(dt){
+    if(stageLoading)return;
     clockTime+=dt;
     const nodes=[...running].filter(o=>!o.paused&&(o.actions.size||o.tasks.size));
     for(const o of nodes){
@@ -389,7 +394,7 @@ function inspectFrame(o){
     for(const child of o.children)inspectFrame(child);
 }
 function paint(){
-    if(scene.$==="StageSelectScene")prepareChapter(scene.children[0]);
+    if(stageLoading)return;
     // Never clear the last good frame until the replacement can be drawn.
     // Empty scenes still need their scheduled setup steps to run.
     emptyScene=true;
@@ -401,5 +406,10 @@ function paint(){
     ctx.setTransform(canvas.width/800,0,0,-canvas.height/480,0,canvas.height);
     ctx.fillStyle="#080707";ctx.fillRect(0,0,800,480);render(scene);
     hasPainted=true;
+    if(stagePack?.reveal){
+        stagePack.reveal=false;
+        document.getElementById("player-loading").hidden=true;
+        document.documentElement.classList.remove("stage-loading");
+    }
 }
 

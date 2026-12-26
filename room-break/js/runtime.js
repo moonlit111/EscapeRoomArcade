@@ -199,7 +199,10 @@ function bridge(o,c,n,s,a){
 }
 const sound={
     active:false,bg:null,track:"",enabled:false,playing:new Set(),
-    path(name){return Assets.sound[String(name).toLowerCase().replace(/\.(mp3|ogg|wav)$/,"")]},
+    path(name){
+        const key=String(name).toLowerCase().replace(/\.(mp3|ogg|wav)$/,"");
+        return stageAudio.get(key)||Assets.sound[key];
+    },
     effect(name){
         const path=this.path(name);
         if(!path||!this.active||!info.g_System.isOnEffectSound||document.hidden)return 0;
