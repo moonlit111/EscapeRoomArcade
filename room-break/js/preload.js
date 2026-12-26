@@ -172,13 +172,13 @@ function paintLoadingFrame(dt){
     render(loadingLayer);
     ctx.restore();
 }
-function enterStage(episode,stage,next){
+function enterStage(episode,stage,onReady){
     if(stageLoading)return;
-    stageLoading=true;
-    // The game's first batch creates the original LoadingLayer, including the
-    // localized TIP text, background, wordmark and both rotating sprites.
-    invoke(next,"_loadData",0);
-    loadingLayer=next._loadingLayer;
+    // The selector may play an intro before a room scene even exists.
+    // Build the original TIP layer independently, then resume either entry path.
+    info.g_System.MainGamePos=0;
+    loadingLayer=make("LoadingLayer","Object,String",0,"_stopLoadingAction");
+    invoke(loadingLayer,"startLoading");
     paintLoadingFrame(0);
     imageStatus.hidden=true;
     const images=roomPlan(episode,stage);
@@ -192,11 +192,12 @@ function enterStage(episode,stage,next){
     });
     for(const key of audioPlan(episode,stage))jobs.push(()=>loadStageSound(key));
 
+    stageLoading=true;
     window.stageProgress.load(jobs).then(()=>{
-        stagePack={episode,stage,reveal:true};
+        stagePack={episode,stage,reveal:true,loadingLayer};
         stageLoading=false;
         loadingLayer=null;
-        replaceScene(next);
+        onReady();
         paint();
     }).catch(report);
 }
@@ -205,8 +206,17 @@ function prepareScene(next){
     if(next.$==="StageSelectScene"||next.$==="GameTitleScene")stagePack=null;
     if(stagePack){
         // Keep the same cache through the intro, gameplay, retry and ending.
-        // Continue from the batch after the TIP, or start at zero on a cached retry.
         if(next.$==="PlayGameScene"){
+            // Transfer the layer created above instead of advancing the TIP twice.
+            // A cached restart without a pending layer runs the normal first batch.
+            if(stagePack.loadingLayer){
+                info.g_System.MainGamePos=0;
+                next._loadingLayer=stagePack.loadingLayer;
+                stagePack.loadingLayer=null;
+                next._loadingLayer._target=next;
+                attach(next,next._loadingLayer,8);
+                next._loadingStep=1;
+            }
             for(let i=0;i<5&&next.tasks.has("_loadData");i++)invoke(next,"_loadData",0);
             remove(next,next._loadingLayer,true);
         }
