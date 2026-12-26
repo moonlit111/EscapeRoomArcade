@@ -4,7 +4,7 @@ const point=(x=0,y=0)=>({x,y}),size=(width=0,height=0)=>({width,height});
 const textures=new Map(), listeners=[], running=new Set();
 let order=0, inputOrder=0;
 const aliases=new Map(Object.keys(Assets.images).map(k=>[k.toLowerCase(),k]));
-function texture(name){
+function texture(name,preload=false){
     if(name?.image||name?.size)return name;
     name=String(name);
     let key=aliases.get(name.toLowerCase())||aliases.get(name.replace(/^obb\//,"").toLowerCase())||aliases.get("obb/"+name.toLowerCase());
@@ -20,12 +20,19 @@ function texture(name){
     if(!textures.has(id)){
         const [src,width,height]=Assets.images[key],image=new Image();
         const path=zh||src, hd=HighRes[path];
-        window.retryTexture(image);
-        image.src=hd?"assets/hd/"+hd+".webp":path;
         const density=hd?.startsWith("clear/")?6:hd?4:1;
-        textures.set(id,{name:key,size:size(width,height),image,localized:!!zh,density});
+        const tex={name:key,size:size(width,height),image,localized:!!zh,density,preload};
+        textures.set(id,tex);
+        image.fetchPriority=preload?"low":"auto";
+        loadImage(tex,hd?"assets/hd/"+hd+".webp":path);
     }
-    return textures.get(id);
+    const tex=textures.get(id);
+    if(!preload){
+        tex.preload=false;
+        if(tex.status==="loading")tex.image.fetchPriority="high";
+        if(tex.status==="fetched")tex.loaded=decodeImage(tex);
+    }
+    return tex;
 }
 function initNode(o,type){
     const layer=["CCLayer","CCScene","CCColorLayer"].includes(type);
@@ -85,21 +92,7 @@ function replaceScene(next){
     }
     if(scene)leave(scene,true);
     scene=next;enter(scene);
-    // Keep sprites in the incoming scene, including their pending decodes.
-    // Drop old cache entries once the uncompressed pixel count reaches 48 MP.
-    let pixels=0;
-    for(const t of textures.values()){
-            pixels+=t.image.naturalWidth*t.image.naturalHeight||
-                t.size.width*t.size.height*t.density*t.density;
-        }
-    if(pixels>48000000){
-        const keep=new Set();
-        for(const node of running){
-            if(node.tex?.image)keep.add(node.tex.image);
-            if(node.particleImage)keep.add(node.particleImage);
-        }
-        for(const [key,t] of textures)if(!keep.has(t.image))textures.delete(key);
-    }
+    prepareScene(next);
 }
 function dispatch(phase,x,y){
     const event={x,y};
@@ -380,8 +373,33 @@ function render(o){
     for(const child of o.children)if(child.z>=0)render(child);
     ctx.restore();
 }
+let hasPainted=false,waitingForImages=false,emptyScene=true;
+const unavailable=new Set();
+function inspectFrame(o){
+    if(!o.visible||o.sx===0||o.sy===0)return;
+    if(o.alpha>0){
+        if(o.type==="CCSprite"&&o.tex?.image){
+            emptyScene=false;
+            if(o.tex.status!=="ready"){
+                waitingForImages=true;
+                if(o.tex.status==="error")unavailable.add(o.tex);
+            }
+        }else if(o.type==="CCLabel"&&o.text)emptyScene=false;
+    }
+    for(const child of o.children)inspectFrame(child);
+}
 function paint(){
+    if(scene.$==="StageSelectScene")prepareChapter(scene.children[0]);
+    // Never clear the last good frame until the replacement can be drawn.
+    // Empty scenes still need their scheduled setup steps to run.
+    emptyScene=true;
+    waitingForImages=false;
+    unavailable.clear();
+    inspectFrame(scene);
+    updateImageStatus();
+    if(emptyScene||waitingForImages)return;
     ctx.setTransform(canvas.width/800,0,0,-canvas.height/480,0,canvas.height);
     ctx.fillStyle="#080707";ctx.fillRect(0,0,800,480);render(scene);
+    hasPainted=true;
 }
 

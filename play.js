@@ -16,9 +16,9 @@
   });
 
   // One retry per image for a dropped connection. No duplicate low-resolution pack.
-  window.retryTexture = function (img) {
+  window.retryTexture = function (img, onFailure) {
     img.onerror = () => {
-      img.onerror = null;
+      img.onerror = onFailure || null;
       const src = img.src;
       setTimeout(() => { img.src = src; }, 350);
     };
@@ -37,10 +37,12 @@
   window.addEventListener('load', () => {
     const boot = Date.now();
     const id = setInterval(() => {
-      if (isDoors ? window.DR && window.DR_UI && window.DR_SCREENS && DR.getScene() : typeof ready !== 'undefined' && ready) {
+      const started = !isDoors && typeof ready !== 'undefined' && ready;
+      const displayed = started && (typeof hasPainted === 'undefined' || hasPainted);
+      if (isDoors ? window.DR && window.DR_UI && window.DR_SCREENS && DR.getScene() : displayed) {
         clearInterval(id);
         loading.hidden = true;
-      } else if (Date.now() - boot > 15000 || (!isDoors && typeof failed !== 'undefined' && failed)) {
+      } else if ((!started && Date.now() - boot > 15000) || (!isDoors && typeof failed !== 'undefined' && failed)) {
         clearInterval(id);
         showError();
       }

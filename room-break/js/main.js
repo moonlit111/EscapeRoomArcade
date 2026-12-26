@@ -1,6 +1,29 @@
 "use strict";
 const message=document.getElementById("message");
 let ready=false,failed=false,activePointer=null;
+const imageStatus=document.getElementById("image-status");
+const retryButton=imageStatus.querySelector("button");
+let waitingSince;
+function updateImageStatus(){
+    if(!waitingForImages){
+        waitingSince=undefined;
+        if(!imageStatus.hidden)imageStatus.hidden=true;
+        return;
+    }
+    waitingSince??=performance.now();
+    const error=unavailable.size>0;
+    if(!error&&(!hasPainted||performance.now()-waitingSince<250))return;
+    if(imageStatus.hidden||retryButton.hidden===error){
+        imageStatus.querySelector("span").textContent=error?"画面加载失败":"正在加载画面…";
+        retryButton.hidden=!error;
+        imageStatus.hidden=false;
+    }
+}
+retryButton.addEventListener("click",()=>{
+    for(const tex of unavailable)loadImage(tex,tex.image.src);
+    imageStatus.hidden=true;
+    paint();
+});
 function updateOrientationTip(){
     const language=info.g_System.language;
     const labels=["","가로 모드로 플레이하세요","Rotate for a larger view","横向きにすると大きく表示できます","横屏游玩，画面更大"];
@@ -35,7 +58,7 @@ function input(event,phase){
     try{dispatch(phase,x,y);paint()}catch(e){report(e)}
 }
 canvas.addEventListener("pointerdown",e=>{
-    if(activePointer!==null||e.button!==0)return;
+    if(!ready||failed||waitingForImages||emptyScene||activePointer!==null||e.button!==0)return;
     activePointer=e.pointerId;canvas.setPointerCapture(activePointer);
     sound.active=true;sound.sync();input(e,"Began");
 });
@@ -47,7 +70,7 @@ for(const event of ["pointerup","pointercancel","lostpointercapture"])canvas.add
 canvas.oncontextmenu=e=>e.preventDefault();
 canvas.addEventListener("wheel",e=>{
     const layer=listeners[0];
-    if(!ready||failed||activePointer!==null||e.ctrlKey||e.metaKey||!e.deltaY||
+    if(!ready||failed||waitingForImages||emptyScene||activePointer!==null||e.ctrlKey||e.metaKey||!e.deltaY||
        layer?.$!=="TrophyLayer"||!layer._trophyBar)return;
     const last=layer._TrophyList.at(-1);
     if(!last)return;
@@ -71,7 +94,10 @@ let last;
 function loop(time){
     try{
         const dt=Math.max(.001,Math.min(.075,((time-last)||16.7)/1000));last=time;
-        if(!document.hidden){step(dt);paint()}
+        if(!document.hidden){
+            if(!waitingForImages)step(dt);
+            paint();
+        }
         if(!failed)requestAnimationFrame(loop);
     }catch(e){report(e)}
 }
