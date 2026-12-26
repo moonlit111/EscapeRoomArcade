@@ -148,28 +148,38 @@ async function loadStageSound(key){
 }
 
 let stagePack=null,stageLoading=false,retryDownload=null;
-function showLoadingArt(){
-    // Reuse the menu's decoded images. Their temporary blob URLs are already revoked.
-    const meter=document.querySelector("#stage-progress .stage-meter");
-    if(!meter.querySelector(".stage-gear")){
-        const gear=document.createElement("div");
-        gear.className="stage-gear";
-        gear.setAttribute("aria-hidden","true");
-        gear.append(texture("loading_2.png").image,texture("loading_3.png").image);
-        meter.prepend(gear);
+let loadingLayer=null;
+const reduceMotion=matchMedia("(prefers-reduced-motion: reduce)");
+function paintLoadingFrame(dt){
+    // Only the two gears move. The scene and its timers stay paused during downloads.
+    if(dt&&reduceMotion.matches)return;
+    ctx.save();
+    const sx=canvas.width/800,sy=canvas.height/480;
+    if(dt){
+        const outer=loadingLayer._loadingProc1;
+        const inner=loadingLayer._loadingProc2;
+        for(const gear of [outer,inner]){
+            for(const action of gear.actions)advance(gear,action,dt);
+        }
+        // Clip on whole backing pixels so repeated paints don't leave a seam.
+        const radius=Math.ceil(Math.hypot(outer.dim.width,outer.dim.height)*Math.max(sx,sy)/2)+2;
+        ctx.resetTransform();
+        ctx.beginPath();
+        ctx.rect(Math.round(outer.pos.x*sx)-radius,Math.round((480-outer.pos.y)*sy)-radius,radius*2,radius*2);
+        ctx.clip();
     }
-    const label=texture("loading_4.png");
-    const previous=meter.querySelector(".stage-wordmark");
-    if(previous===label.image)return;
-    label.image.className="stage-wordmark"+(label.localized?" localized":"");
-    label.image.alt="";
-    if(previous)previous.replaceWith(label.image);
-    else meter.append(label.image);
+    ctx.setTransform(sx,0,0,-sy,0,canvas.height);
+    render(loadingLayer);
+    ctx.restore();
 }
-function enterStage(episode,stage,enter){
+function enterStage(episode,stage,next){
     if(stageLoading)return;
     stageLoading=true;
-    showLoadingArt();
+    // The game's first batch creates the original LoadingLayer, including the
+    // localized TIP text, background, wordmark and both rotating sprites.
+    invoke(next,"_loadData",0);
+    loadingLayer=next._loadingLayer;
+    paintLoadingFrame(0);
     imageStatus.hidden=true;
     const images=roomPlan(episode,stage);
     for(const [key,t] of textures)if(!t.menu&&!images.has(t.name))textures.delete(key);
@@ -185,7 +195,8 @@ function enterStage(episode,stage,enter){
     window.stageProgress.load(jobs).then(()=>{
         stagePack={episode,stage,reveal:true};
         stageLoading=false;
-        enter();
+        loadingLayer=null;
+        replaceScene(next);
         paint();
     }).catch(report);
 }
@@ -194,8 +205,7 @@ function prepareScene(next){
     if(next.$==="StageSelectScene"||next.$==="GameTitleScene")stagePack=null;
     if(stagePack){
         // Keep the same cache through the intro, gameplay, retry and ending.
-        // The original timer loads five batches and then shows a tip for
-        // three seconds. All assets are ready, so initialize in one pass.
+        // Continue from the batch after the TIP, or start at zero on a cached retry.
         if(next.$==="PlayGameScene"){
             for(let i=0;i<5&&next.tasks.has("_loadData");i++)invoke(next,"_loadData",0);
             remove(next,next._loadingLayer,true);

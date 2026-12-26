@@ -6,7 +6,7 @@
   <title>逃脱本色 Doors &amp; Rooms v1.9.4</title>
   <link rel="icon" type="image/png" href="icon.png">
   <link rel="stylesheet" href="css/style.css">
-<link rel="stylesheet" href="../play.css?v=7">
+<link rel="stylesheet" href="../play.css?v=8">
 </head>
 <body>
 <nav id="player-bar" aria-label="游戏导航">
@@ -14,7 +14,7 @@
   <strong><img alt="" src="icon.png">逃脱本色</strong>
   <button type="button" title="全屏游玩 (F)"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>全屏</button>
 </nav>
-<div role="status" id="player-loading"><img src="icon.png" alt=""><span id="player-state">正在载入逃脱本色…</span></div>
+<div role="status" id="player-loading" class="doors"><img src="icon.png" alt=""><span id="player-state">正在载入逃脱本色…</span></div>
   <div id="app">
     <div id="viewport">
       <!-- 800 × 480 logical coordinates, 2K backing surface -->
@@ -30,7 +30,7 @@
     </div>
   </nav>
   <!-- Game Data & Core Runtime (classic scripts for direct file:// playback) -->
-  <script src="../play.js?v=6"></script>
+  <script src="../play.js?v=7"></script>
 <script src="js/game_data.js"></script>
   <script src="js/zh.js"></script>
   <script src="js/hd.js"></script>

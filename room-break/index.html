@@ -23,7 +23,7 @@ output{position:absolute;background:#120f0b;padding:12px 22px;max-width:90vw;lin
 #image-status{z-index:4;bottom:max(14px,env(safe-area-inset-bottom));padding:7px 14px;border:1px solid #ba975d70;border-radius:6px;color:#ecdebc;background:#10181aeb;font:14px/1.5 "Microsoft YaHei",sans-serif;pointer-events:none}
 #image-status button{margin-left:10px;padding:4px 10px;color:inherit;font:inherit;border:1px solid #ba975d;border-radius:4px;background:transparent;cursor:pointer;pointer-events:auto}
 </style>
-<link rel="stylesheet" href="../play.css?v=7">
+<link rel="stylesheet" href="../play.css?v=8">
 </head>
 <body>
 <nav id="player-bar" aria-label="游戏导航">
@@ -33,6 +33,12 @@ output{position:absolute;background:#120f0b;padding:12px 22px;max-width:90vw;lin
 </nav>
 <div role="status" id="player-loading"><img src="assets/hd/s2270.webp" alt=""><span id="player-state">正在载入密室逃脱…</span></div>
 <canvas tabindex="0" aria-label="Room Break。点击或拖动画面操作，F 键切换全屏，H 键返回标题。" width="2560" height="1536"></canvas>
+<div id="stage-progress">
+  <div class="stage-meter" role="progressbar" aria-label="关卡加载进度" aria-valuemin="0" aria-valuemax="100">
+    <div class="stage-track"><div></div></div>
+    <span aria-hidden="true"></span>
+  </div>
+</div>
 <nav id="translator" class="paper" aria-label="汉化作者" hidden>
   <div class="signature">
     <a href="https://moonlit111.github.io/" target="_blank" rel="noopener" title="打开 moonlit111 的 3D 主页"><img src="../art/break-credit.webp" width="696" height="192" alt="moonlit111 汉化，访问作者的 3D 主页"></a>
@@ -42,17 +48,17 @@ output{position:absolute;background:#120f0b;padding:12px 22px;max-width:90vw;lin
 <span id="rotate-tip"></span>
 <output id="message">正在载入密室逃脱…</output>
 <output id="image-status" hidden><span>正在加载画面…</span><button type="button" hidden>重试</button></output>
-<script src="../play.js?v=6"></script>
+<script src="../play.js?v=7"></script>
 <script src="js/vendor/sql-asm.js"></script>
 <script src="js/content.js"></script>
 <script src="js/zh.js"></script>
 <script src="js/hd.js"></script>
 <script src="js/menu.js?v=1"></script>
 <script src="js/runtime.js?v=3"></script>
-<script src="js/preload.js?v=7"></script>
-<script src="js/canvas.js?v=5"></script>
+<script src="js/preload.js?v=8"></script>
+<script src="js/canvas.js?v=6"></script>
 <script src="js/effects.js"></script>
 <script src="js/game.js?v=4"></script>
-<script src="js/main.js?v=4"></script>
+<script src="js/main.js?v=5"></script>
 </body>
 </html>

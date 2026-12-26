@@ -40,27 +40,18 @@
     retry.onclick = event => { event.preventDefault(); location.reload(); };
     state.append(retry);
   }
-  const panel = document.createElement('div');
-  panel.id = 'stage-progress';
-  panel.className = isDoors ? 'doors' : 'room-break';
-  panel.innerHTML = `
-    <div class="stage-meter">
-      <div class="stage-track" role="progressbar" aria-label="关卡加载进度" aria-valuemin="0" aria-valuemax="100">
-        <div></div>
-      </div>
-      <b aria-hidden="true"></b>
-      <div class="stage-error"><span role="status"></span><button type="button" hidden>重试</button></div>
-    </div>`;
-  document.body.append(panel);
-  const track = panel.querySelector('.stage-track');
-  const caption = panel.querySelector('[role=status]');
-  const retry = panel.querySelector('button');
-  const percent = panel.querySelector('b');
+  const error = document.createElement('div');
+  error.className = 'stage-error';
+  error.hidden = true;
+  error.innerHTML = '<span role="status"></span><button type="button">重试</button>';
+  document.body.append(error);
+  const retry = error.querySelector('button');
+  const meter = document.querySelector('#stage-progress .stage-meter');
   function progress(value) {
-    if (track.getAttribute('aria-valuenow') === String(value)) return;
-    track.setAttribute('aria-valuenow', value);
-    track.firstElementChild.style.width = value + '%';
-    percent.textContent = value + '%';
+    if (!meter || meter.getAttribute('aria-valuenow') === String(value)) return;
+    meter.setAttribute('aria-valuenow', value);
+    meter.querySelector('.stage-track div').style.width = value + '%';
+    meter.querySelector('span').textContent = value + '%';
   }
   // Count completed assets once, even when a failed download needs several attempts.
   window.stageProgress = {
@@ -69,9 +60,9 @@
       let done = 0;
       progress(total ? 0 : 100);
       root.classList.add('stage-loading');
+      if (!isDoors) loading.hidden = true;
       window.showTranslator(false);
       while (jobs.length) {
-        caption.textContent = '';
         const failed = [];
         async function worker() {
           while (jobs.length) {
@@ -83,10 +74,10 @@
         }
         await Promise.all(Array.from({ length: 12 }, worker));
         if (!failed.length) break;
-        caption.textContent = `${failed.length} 个文件加载失败`;
-        retry.hidden = false;
+        error.querySelector('span').textContent = `${failed.length} 个文件加载失败`;
+        error.hidden = false;
         await new Promise(resolve => retry.addEventListener('click', resolve, { once: true }));
-        retry.hidden = true;
+        error.hidden = true;
         jobs = failed;
       }
     },
@@ -106,7 +97,9 @@
       const displayed = started && (typeof hasPainted === 'undefined' || hasPainted);
       if (isDoors ? !window.loadingTitleArt && window.DR && window.DR_UI && window.DR_SCREENS && DR.getScene() : displayed) {
         clearInterval(id);
-        loading.hidden = true;
+        // A direct stage link has no previous frame. Keep the startup icon
+        // until the first room is ready, just as on a normal launch.
+        if (!isDoors || DR.getScene() !== 'loading') loading.hidden = true;
       } else if ((!started && !window.loadingTitleArt && Date.now() - boot > 15000) || (!isDoors && typeof failed !== 'undefined' && failed)) {
         clearInterval(id);
         showError();

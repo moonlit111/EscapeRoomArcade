@@ -102,9 +102,12 @@ let last;
 function loop(time){
     try{
         const dt=Math.max(.001,Math.min(.075,((time-last)||16.7)/1000));last=time;
-        if(!document.hidden&&!stageLoading){
-            if(!waitingForImages)step(dt);
-            paint();
+        if(!document.hidden){
+            if(stageLoading)paintLoadingFrame(dt);
+            else{
+                if(!waitingForImages)step(dt);
+                paint();
+            }
         }
         if(!failed)requestAnimationFrame(loop);
     }catch(e){report(e)}

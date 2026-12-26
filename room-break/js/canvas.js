@@ -82,7 +82,7 @@ function replaceScene(next){
     if(next.$==="PlayGameScene"){
         const {episode,stage}=info.g_RoomInfo;
         if(stagePack?.episode!==episode||stagePack.stage!==stage){
-            enterStage(episode,stage,()=>replaceScene(next));
+            enterStage(episode,stage,next);
             return;
         }
     }
