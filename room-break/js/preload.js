@@ -22,6 +22,35 @@ function loadImage(tex,url){
     });
 }
 
+// Decode before starting the original title sequence. Keep these Image
+// instances through scene changes, including the return from a stage.
+async function prepareMenu(){
+    const failedImages=[];
+    await roomBreakMenu.prepare(async({key,language,url},blob)=>{
+        const source=blob&&URL.createObjectURL(blob);
+        const tex=texture(key,language,source);
+        tex.menu=true;
+        try{await tex.loaded}finally{if(source)URL.revokeObjectURL(source)}
+        if(tex.status==="error"){
+            loadImage(tex,url);
+            await tex.loaded;
+            if(tex.status==="error")failedImages.push(tex);
+        }
+    });
+    while(failedImages.length){
+        await new Promise(resolve=>{
+            retryDownload=resolve;
+            imageStatus.querySelector("span").textContent="主页图片下载失败";
+            retryButton.hidden=imageStatus.hidden=false;
+        });
+        await Promise.all(failedImages.splice(0).map(async tex=>{
+            loadImage(tex,tex.image.src);
+            await tex.loaded;
+            if(tex.status==="error")failedImages.push(tex);
+        }));
+    }
+}
+
 // Keys here use the database episode numbers, which differ from chapter
 // numbers in the selector. Several puzzles share art across stages.
 const extraArt={
@@ -118,18 +147,17 @@ async function loadStageSound(key){
     stageAudio.set(key,URL.createObjectURL(blob));
 }
 
-let stagePack=null,stageLoading=false,retryStage=null;
+let stagePack=null,stageLoading=false,retryDownload=null;
 function enterStage(episode,stage,enter){
     if(stageLoading)return;
     stageLoading=true;
     document.documentElement.classList.add("stage-loading");
     imageStatus.hidden=true;
-    warmQueue=[];
     ctx.setTransform(1,0,0,1,0,0);
     ctx.fillStyle="#000";
     ctx.fillRect(0,0,canvas.width,canvas.height);
     const images=roomPlan(episode,stage);
-    for(const [key,t] of textures)if(!images.has(t.name))textures.delete(key);
+    for(const [key,t] of textures)if(!t.menu&&!images.has(t.name))textures.delete(key);
     const jobs=[];
     for(const key of images)jobs.push(async()=>{
         const t=texture(key);
@@ -151,7 +179,7 @@ function enterStage(episode,stage,enter){
         }
         await Promise.all(Array.from({length:12},worker));
         if(failedJobs.length){
-            retryStage=()=>run(failedJobs).catch(report);
+            retryDownload=()=>run(failedJobs).catch(report);
             imageStatus.querySelector("span").textContent="关卡素材下载失败";
             retryButton.hidden=imageStatus.hidden=false;
             return;
@@ -164,16 +192,6 @@ function enterStage(episode,stage,enter){
     run(jobs).catch(report);
 }
 
-let warmQueue=[],warming=0;
-function warmImages(){
-    // Only three background requests at once. Demand loads bypass this queue.
-    while(warming<3&&warmQueue.length){
-        const tex=texture(warmQueue.shift(),true);
-        if(tex.status!=="loading")continue;
-        warming++;
-        tex.loaded.then(()=>{warming--;warmImages()});
-    }
-}
 function prepareScene(next){
     if(next.$==="StageSelectScene"||next.$==="GameTitleScene")stagePack=null;
     if(stagePack){
@@ -186,22 +204,13 @@ function prepareScene(next){
         }
         return;
     }
-    let names=new Set();
-    if(next.$==="GameTitleScene"){
-        names=imagePlan("loading_","title_bg","title_play","title_symbol","main_","trophy_",
-            "title_info_bg",info.g_System.language===1?"title_info_kor":"title_info_eng","title_info_jap");
-    }else if(next.$==="StageSelectScene"){
-        names=imagePlan("loading_","main_");
-    }
-    // Keep incoming sprites and matching preloads, including pending decodes.
+    // Drop the previous stage while preserving the complete menu.
     const keep=new Set();
     for(const node of running){
         if(node.tex?.image)keep.add(node.tex.image);
         if(node.particleImage)keep.add(node.particleImage);
     }
     for(const [key,t] of textures){
-        if(!names.has(t.name)&&!keep.has(t.image))textures.delete(key);
+        if(!t.menu&&!keep.has(t.image))textures.delete(key);
     }
-    warmQueue=[...names];
-    warmImages();
 }

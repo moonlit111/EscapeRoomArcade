@@ -4,6 +4,13 @@
   const state = document.getElementById('player-state');
   const root = document.documentElement;
   const isDoors = !!document.getElementById('game-canvas');
+  const credit = document.getElementById('translator');
+  window.titleArtReady = Promise.all([...document.querySelectorAll('#translator img')].map(img =>
+    img.decode ? img.decode().catch(() => {}) : Promise.resolve()
+  ));
+  window.showTranslator = visible => {
+    if (credit && credit.hidden === visible) credit.hidden = !visible;
+  };
   if (!document.fullscreenEnabled) button.hidden = true;
   button.addEventListener('click', async () => {
     try { await root.requestFullscreen(); }
@@ -40,10 +47,10 @@
     const id = setInterval(() => {
       const started = !isDoors && typeof ready !== 'undefined' && ready;
       const displayed = started && (typeof hasPainted === 'undefined' || hasPainted);
-      if (isDoors ? window.DR && window.DR_UI && window.DR_SCREENS && DR.getScene() : displayed) {
+      if (isDoors ? !window.loadingTitleArt && window.DR && window.DR_UI && window.DR_SCREENS && DR.getScene() : displayed) {
         clearInterval(id);
         loading.hidden = true;
-      } else if ((!started && Date.now() - boot > 15000) || (!isDoors && typeof failed !== 'undefined' && failed)) {
+      } else if ((!started && !window.loadingTitleArt && Date.now() - boot > 15000) || (!isDoors && typeof failed !== 'undefined' && failed)) {
         clearInterval(id);
         showError();
       }

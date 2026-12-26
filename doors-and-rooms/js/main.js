@@ -1,8 +1,17 @@
 // Entry point for Doors & Rooms v1.9.4 Web Edition
 (function () {
-  window.addEventListener('DOMContentLoaded', function () {
-    window.DR.init();
+  window.addEventListener('DOMContentLoaded', async function () {
     window.DR_UI.init();
+    if (!/^#\d+-\d+$/.test(location.hash) && location.hash !== '#menu') {
+      window.loadingTitleArt = true;
+      const intro = ['title_bg.png', window.DR_UI.getLang().logo, 'title_start.png'];
+      await Promise.all([window.titleArtReady, ...intro.map(name => {
+        const image = window.DR.getImg(name);
+        return image.decode ? image.decode().catch(() => {}) : Promise.resolve();
+      })]);
+      window.loadingTitleArt = false;
+    }
+    window.DR.init();
     // Optional URL hash shortcut e.g. index.html#1-1 or index.html#menu
     if (location.hash && /^#\d+-\d+$/.test(location.hash)) {
       var parts = location.hash.slice(1).split('-');

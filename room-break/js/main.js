@@ -20,9 +20,9 @@ function updateImageStatus(){
     }
 }
 retryButton.addEventListener("click",()=>{
-    if(retryStage){
-        const retry=retryStage;
-        retryStage=null;
+    if(retryDownload){
+        const retry=retryDownload;
+        retryDownload=null;
         imageStatus.hidden=true;
         retry();
         return;
@@ -109,7 +109,9 @@ function loop(time){
         if(!failed)requestAnimationFrame(loop);
     }catch(e){report(e)}
 }
-Promise.all([initSqlJs(),document.fonts.load("18px Droid").catch(()=>{})]).then(([SQL])=>{
+window.loadingTitleArt=true;
+Promise.all([initSqlJs(),document.fonts.load("18px Droid").catch(()=>{}),prepareMenu(),window.titleArtReady]).then(([SQL])=>{
+    window.loadingTitleArt=false;
     setup(SQL);updateOrientationTip();route();message.hidden=true;ready=true;requestAnimationFrame(loop);
 }).catch(report);
 

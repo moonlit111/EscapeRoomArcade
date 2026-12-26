@@ -25,3 +25,21 @@ body>canvas,#viewport{width:min(var(--game-width),var(--game-height)*5/3);height
 @media(max-height:520px){:root{--bar:36px}#player-bar{font-size:13px}#player-bar strong{font-size:14px}#player-bar img{width:22px;height:22px}}
 @media(max-width:370px){#player-bar a,#player-bar button{padding:0 4px}#player-bar strong{font-size:14px}}
 @media(prefers-reduced-motion:reduce){#player-loading:after{animation:none}}
+/* Align the credit with the title art, including fullscreen and safe areas. */
+#translator {
+  position:absolute;
+  top:calc(var(--top) + var(--bar) + var(--game-height)/2);
+  left:calc(env(safe-area-inset-left) + var(--game-width)/2);
+  transform:translate(-50%,-50%);
+  width:min(var(--game-width),var(--game-height)*5/3);
+  height:min(var(--game-height),var(--game-width)*3/5);
+  pointer-events:none;
+}
+#translator[hidden]{display:none}
+#translator .signature{position:absolute;left:4.5%;top:40%;width:28%;filter:drop-shadow(1px 4px 3px #321b136b)}
+#translator.paper .signature{left:3.6%;top:44.4%;width:24%;transform:rotate(-3.6deg);filter:drop-shadow(2px 4px 2px #191410a1)}
+#translator a{display:block;pointer-events:auto;touch-action:manipulation;outline-offset:2px}
+#translator img{display:block;width:100%;height:auto;pointer-events:none}
+#translator a:focus-visible{outline:3px solid #ffd370}
+@media(hover:hover){#translator a:hover{filter:brightness(1.14)}}
+#translator a:active{transform:translateY(2px);filter:brightness(.88)}

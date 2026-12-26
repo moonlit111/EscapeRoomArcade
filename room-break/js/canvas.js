@@ -4,7 +4,7 @@ const point=(x=0,y=0)=>({x,y}),size=(width=0,height=0)=>({width,height});
 const textures=new Map(), listeners=[], running=new Set();
 let order=0, inputOrder=0;
 const aliases=new Map(Object.keys(Assets.images).map(k=>[k.toLowerCase(),k]));
-function texture(name,preload=false){
+function texture(name,language=info?.g_System?.language,source){
     if(name?.image||name?.size)return name;
     name=String(name);
     let key=aliases.get(name.toLowerCase())||aliases.get(name.replace(/^obb\//,"").toLowerCase())||aliases.get("obb/"+name.toLowerCase());
@@ -14,7 +14,7 @@ function texture(name,preload=false){
     }
     if(!key){warn("Image "+name);return {name,size:size()}}
     // Chinese art is independent of the original texture and can be supersampled.
-    const zh=info?.g_System?.language===4&&
+    const zh=language===4&&
         (Zh.images[key]||Zh.images[key.replace(/_eng\.png$/,"_chi.png")]);
     const id=zh?"zh:"+key:key;
     if(!textures.has(id)){
@@ -23,12 +23,9 @@ function texture(name,preload=false){
         const density=hd?.startsWith("clear/")?6:hd?4:1;
         const tex={name:key,size:size(width,height),image,localized:!!zh,density};
         textures.set(id,tex);
-        image.fetchPriority=preload?"low":"auto";
-        loadImage(tex,hd?"assets/hd/"+hd+".webp":path);
+        loadImage(tex,source||(hd?"assets/hd/"+hd+".webp":path));
     }
-    const tex=textures.get(id);
-    if(!preload&&tex.status==="loading")tex.image.fetchPriority="high";
-    return tex;
+    return textures.get(id);
 }
 function initNode(o,type){
     const layer=["CCLayer","CCScene","CCColorLayer"].includes(type);
@@ -405,6 +402,7 @@ function paint(){
     if(emptyScene||waitingForImages)return;
     ctx.setTransform(canvas.width/800,0,0,-canvas.height/480,0,canvas.height);
     ctx.fillStyle="#080707";ctx.fillRect(0,0,800,480);render(scene);
+    window.showTranslator(scene.$==="GameTitleScene"&&listeners[0]?.$==="GameTitleLayer");
     hasPainted=true;
     if(stagePack?.reveal){
         stagePack.reveal=false;

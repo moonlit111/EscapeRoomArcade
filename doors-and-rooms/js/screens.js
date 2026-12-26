@@ -131,6 +131,7 @@ window.DR_SCREENS = (function () {
 
   // ===== Scene Enter Hooks =====
   function onSceneEnter(name) {
+    window.showTranslator(name === 'intro');
     if (name === 'logo') {
       logoState.t = 0;
       logoState.done = false;

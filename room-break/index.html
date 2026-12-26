@@ -28,7 +28,7 @@ output{position:absolute;background:#120f0b;padding:12px 22px;max-width:90vw;lin
 html.stage-loading::after{content:"";position:fixed;inset:0;z-index:6;background:#000}
 html.stage-loading #image-status{z-index:7}
 </style>
-<link rel="stylesheet" href="../play.css">
+<link rel="stylesheet" href="../play.css?v=4">
 </head>
 <body>
 <nav id="player-bar" aria-label="游戏导航">
@@ -38,19 +38,26 @@ html.stage-loading #image-status{z-index:7}
 </nav>
 <div role="status" id="player-loading"><img src="assets/hd/s2270.webp" alt=""><span id="player-state">正在载入密室逃脱…</span></div>
 <canvas tabindex="0" aria-label="Room Break。点击或拖动画面操作，F 键切换全屏，H 键返回标题。" width="2560" height="1536"></canvas>
+<nav id="translator" class="paper" aria-label="汉化作者" hidden>
+  <div class="signature">
+    <a href="https://moonlit111.github.io/" target="_blank" rel="noopener" title="打开 moonlit111 的 3D 主页"><img src="../art/break-credit.webp" width="696" height="192" alt="moonlit111 汉化，访问作者的 3D 主页"></a>
+    <a href="https://github.com/moonlit111" target="_blank" rel="noopener"><img src="../art/break-hub.webp" width="696" height="150" alt="moonlit111 的 GitHub 主页"></a>
+  </div>
+</nav>
 <span id="rotate-tip"></span>
 <output id="message">正在载入密室逃脱…</output>
 <output id="image-status" hidden><span>正在加载画面…</span><button type="button" hidden>重试</button></output>
-<script src="../play.js?v=3"></script>
+<script src="../play.js?v=4"></script>
 <script src="js/vendor/sql-asm.js"></script>
 <script src="js/content.js"></script>
 <script src="js/zh.js"></script>
 <script src="js/hd.js"></script>
+<script src="js/menu.js?v=1"></script>
 <script src="js/runtime.js?v=3"></script>
-<script src="js/preload.js?v=3"></script>
-<script src="js/canvas.js?v=3"></script>
+<script src="js/preload.js?v=4"></script>
+<script src="js/canvas.js?v=4"></script>
 <script src="js/effects.js"></script>
 <script src="js/game.js?v=3"></script>
-<script src="js/main.js?v=3"></script>
+<script src="js/main.js?v=4"></script>
 </body>
 </html>
