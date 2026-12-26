@@ -1337,7 +1337,7 @@ window.DR = (function () {
       activeScene = 'loading';
       try {
         unloadStage();
-        await window.stageProgress.load(ch, st, stageJobs(key, sdata));
+        await window.stageProgress.load(stageJobs(key, sdata));
         curStageKey = key;
         curStageData = sdata;
         curHandler = handler;

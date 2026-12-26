@@ -42,15 +42,14 @@
   }
   const panel = document.createElement('div');
   panel.id = 'stage-progress';
-  panel.className = isDoors ? 'door' : 'portal';
+  panel.className = isDoors ? 'doors' : 'room-break';
   panel.innerHTML = `
     <div class="stage-meter">
-      <div class="stage-name"></div>
       <div class="stage-track" role="progressbar" aria-label="关卡加载进度" aria-valuemin="0" aria-valuemax="100">
         <div></div>
       </div>
-      <div class="stage-caption"><span role="status"></span><b></b></div>
-      <button type="button" hidden>重试</button>
+      <b aria-hidden="true"></b>
+      <div class="stage-error"><span role="status"></span><button type="button" hidden>重试</button></div>
     </div>`;
   document.body.append(panel);
   const track = panel.querySelector('.stage-track');
@@ -65,15 +64,14 @@
   }
   // Count completed assets once, even when a failed download needs several attempts.
   window.stageProgress = {
-    async load(ch, st, jobs) {
-      panel.querySelector('.stage-name').textContent = ch === 0 ? '教学关' : `第 ${ch} 章 · 第 ${st} 关`;
+    async load(jobs) {
       const total = jobs.length;
       let done = 0;
       progress(total ? 0 : 100);
       root.classList.add('stage-loading');
       window.showTranslator(false);
       while (jobs.length) {
-        caption.textContent = '正在加载关卡';
+        caption.textContent = '';
         const failed = [];
         async function worker() {
           while (jobs.length) {
@@ -91,7 +89,6 @@
         retry.hidden = true;
         jobs = failed;
       }
-      caption.textContent = '正在进入关卡';
     },
     finish() {
       loading.hidden = true;

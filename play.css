@@ -25,20 +25,15 @@ body>canvas,#viewport{width:min(var(--game-width),var(--game-height)*5/3);height
 @media(max-height:520px){:root{--bar:36px}#player-bar{font-size:13px}#player-bar strong{font-size:14px}#player-bar img{width:22px;height:22px}}
 @media(max-width:370px){#player-bar a,#player-bar button{padding:0 4px}#player-bar strong{font-size:14px}}
 @media(prefers-reduced-motion:reduce){#player-loading:after{animation:none}}
-/* A lit doorway above the meter, in the same artwork as the two lobby entrances. */
+/* Only the meter and percentage are visible during a normal stage load. */
 #stage-progress {
-  --scene:url("art/door.webp");
-  --metal:#c19059;
-  --light:#ffdb8e;
-  --ink:#160e0a;
-  --type:#fff0ce;
   position:fixed;
   inset:calc(var(--bar) + var(--top)) 0 0;
   z-index:3;
   display:grid;
   place-items:center;
-  color:var(--type);
-  background:var(--ink);
+  padding:0 env(safe-area-inset-right) var(--bottom) env(safe-area-inset-left);
+  background:#080909;
   font:15px/1.4 "Microsoft YaHei",sans-serif;
   visibility:hidden;
   pointer-events:none;
@@ -46,77 +41,47 @@ body>canvas,#viewport{width:min(var(--game-width),var(--game-height)*5/3);height
   transition:opacity .18s, visibility 0s .18s;
   touch-action:none;
 }
-#stage-progress.portal {
-  --scene:url("art/portal.webp");
-  --metal:#719eae;
-  --light:#9fe8f4;
-  --ink:#060f17;
-  --type:#e2f7ff;
-}
-#stage-progress::before {
-  content:"";
-  position:absolute;
-  inset:0;
-  background:linear-gradient(to bottom,#0003,transparent 28%,var(--ink) 79%),
-    radial-gradient(ellipse 60% 64% at 50% 30%,transparent 12%,var(--ink) 95%),
-    var(--scene) center 66% / cover no-repeat;
-}
 .stage-loading #stage-progress{visibility:visible;opacity:1;pointer-events:auto;transition:none}
 .stage-loading #translator{display:none}
-#stage-progress .stage-meter {
-  position:absolute;
-  bottom:max(calc(var(--bottom) + 52px),19%);
-  width:min(440px,74vw);
-  text-shadow:0 2px 5px #000;
-}
-.stage-name {
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  gap:16px;
-  font:600 clamp(17px,min(5.6vw,4.6vh),30px)/1.3 Georgia,"Songti SC",SimSun,serif;
-  letter-spacing:.08em;
-  white-space:nowrap;
-}
-.stage-name::before,.stage-name::after {
-  content:"";
-  height:1px;
-  flex:1;
-  background:linear-gradient(90deg,transparent,var(--metal));
-}
-.stage-name::after{transform:scaleX(-1)}
-.stage-track {
-  margin:clamp(12px,2.6vh,22px) 0 9px;
-  height:13px;
-  background:#030406;
-  border:1px solid var(--metal);
-  border-radius:3px;
+.stage-meter{position:relative;width:min(320px,64vw);text-align:center}
+.stage-meter b{display:block;margin-top:10px;font-size:16px;font-weight:normal;font-variant-numeric:tabular-nums}
+.stage-track div{height:100%}
+
+/* Doors & Rooms — the bronze edging of the inventory controls. */
+#stage-progress.doors{background:#100e0d;color:#e4c59f}
+.doors .stage-track {
+  height:12px;
   padding:2px;
-  box-shadow:0 2px 5px #000a;
-}
-.stage-track div {
-  height:100%;
-  border-radius:1px;
-  background:linear-gradient(#fffa,transparent 36%,#0002),linear-gradient(90deg,var(--metal),var(--light));
-  box-shadow:0 0 9px var(--metal);
-}
-.stage-caption{display:flex;justify-content:space-between;align-items:baseline;letter-spacing:.06em}
-.stage-caption b{font:600 18px/1.2 Georgia,serif;color:var(--light);font-variant-numeric:tabular-nums}
-#stage-progress button {
-  position:absolute;
-  top:calc(100% + 8px);
-  left:50%;
-  transform:translateX(-50%);
-  padding:7px 26px;
-  border:1px solid var(--metal);
+  background:#201714;
+  border:1px solid #946443;
   border-radius:4px;
-  background:var(--ink);
+  box-shadow:inset 0 1px 2px #000;
+}
+.doors .stage-track div{border-radius:1px;background:linear-gradient(#f6ce93,#cb8e53 65%,#ad6d3e)}
+.doors .stage-meter b{font:17px/1.3 Georgia,serif}
+
+/* Room Break — slanted segments in the olive of the item panel. */
+#stage-progress.room-break{color:#b9d385}
+.room-break .stage-track {
+  height:8px;
+  transform:skewX(-16deg);
+  background:#2b3224;
+  mask:repeating-linear-gradient(90deg,#000 0 calc(5% - 2px),transparent calc(5% - 2px) 5%);
+}
+.room-break .stage-track div{background:#9abd60}
+.room-break .stage-meter b{font-family:Droid,Arial,sans-serif}
+.stage-error{position:absolute;top:calc(100% + 12px);width:100%}
+.stage-error button {
+  margin-left:12px;
+  padding:6px 16px;
+  color:inherit;
   font:inherit;
-  color:var(--light);
+  background:transparent;
+  border:1px solid currentColor;
+  border-radius:3px;
   cursor:pointer;
 }
-#stage-progress button:is(:hover,:focus-visible){background:var(--light);color:var(--ink)}
-@media (max-height:380px){#stage-progress .stage-meter{bottom:calc(48px + var(--bottom))}}
+.stage-error button:is(:hover,:focus-visible){background:#ffffff14}
 @media (prefers-reduced-motion:reduce){#stage-progress{transition:none}}
 /* Align the credit with the title art, including fullscreen and safe areas. */
 #translator {

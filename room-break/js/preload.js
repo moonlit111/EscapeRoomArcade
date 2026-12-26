@@ -163,8 +163,7 @@ function enterStage(episode,stage,enter){
     });
     for(const key of audioPlan(episode,stage))jobs.push(()=>loadStageSound(key));
 
-    const chapter=invoke(info,"reChangeEpisode",episode);
-    window.stageProgress.load(chapter,stage,jobs).then(()=>{
+    window.stageProgress.load(jobs).then(()=>{
         stagePack={episode,stage,reveal:true};
         stageLoading=false;
         enter();
