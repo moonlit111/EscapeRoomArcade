@@ -148,9 +148,28 @@ async function loadStageSound(key){
 }
 
 let stagePack=null,stageLoading=false,retryDownload=null;
+function showLoadingArt(){
+    // Reuse the menu's decoded images. Their temporary blob URLs are already revoked.
+    const meter=document.querySelector("#stage-progress .stage-meter");
+    if(!meter.querySelector(".stage-gear")){
+        const gear=document.createElement("div");
+        gear.className="stage-gear";
+        gear.setAttribute("aria-hidden","true");
+        gear.append(texture("loading_2.png").image,texture("loading_3.png").image);
+        meter.prepend(gear);
+    }
+    const label=texture("loading_4.png");
+    const previous=meter.querySelector(".stage-wordmark");
+    if(previous===label.image)return;
+    label.image.className="stage-wordmark"+(label.localized?" localized":"");
+    label.image.alt="";
+    if(previous)previous.replaceWith(label.image);
+    else meter.append(label.image);
+}
 function enterStage(episode,stage,enter){
     if(stageLoading)return;
     stageLoading=true;
+    showLoadingArt();
     imageStatus.hidden=true;
     const images=roomPlan(episode,stage);
     for(const [key,t] of textures)if(!t.menu&&!images.has(t.name))textures.delete(key);
